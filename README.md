@@ -5,14 +5,15 @@
 
   **High-Throughput Inventory, Stock Rotation, and Expiry Alert Database Engine**
 
-  ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-4169E1?logo=postgresql&logoColor=white)
+  ![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-4479A1?logo=mysql&logoColor=white)
+  ![PHP](https://img.shields.io/badge/PHP-PDO-777BB4?logo=php&logoColor=white)
   ![Status](https://img.shields.io/badge/Status-In%20Development-orange)
   ![Course](https://img.shields.io/badge/Course-Database%20Administration-blue)
 </div>
 
 ## Overview
 
-FreshTrack is a PostgreSQL-based inventory database engine designed to manage perishable goods through batch-level tracking, FEFO stock rotation, automated expiry alerts, and inventory analytics.
+FreshTrack is a MySQL-based inventory database engine designed to manage perishable goods through batch-level tracking, FEFO stock rotation, automated expiry alerts, and inventory analytics.
 
 ## Key Features
 
@@ -23,14 +24,51 @@ FreshTrack is a PostgreSQL-based inventory database engine designed to manage pe
 - Expiry risk scoring
 - Demand and waste analytics
 - High-concurrency transaction handling
-- Point-in-time recovery
+- Point-in-time recovery using binary logs
 
 ## Tech Stack
 
-- **Database:** PostgreSQL 16+
-- **Extensions:** pg_cron
-- **Core Concepts:** Row-Level Locking, Window Functions, Materialized Views, WAL
+| Area | Technology |
+| --- | --- |
+| Database | MySQL 8.0+, InnoDB |
+| Backend/Web | PHP with PDO |
+| Frontend | HTML, CSS, JavaScript, Bootstrap |
+| Scheduling | MySQL Event Scheduler |
+| Core Concepts | Row-level locking, window functions, summary table, RBAC with MySQL roles, binary logs, mysqldump |
 
----
+## Getting Started
+
+1. Install MySQL 8.0 or later.
+2. Clone this repository and open a terminal at the repository root.
+3. Connect with the MySQL client and run `SELECT VERSION();` to verify the server version.
+4. Run the rebuild script: `mysql -u root -p < scripts/rebuild.sql`.
+
+For detailed setup instructions, see the [setup guide](docs/README.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow.
+
+## Project Structure
+
+```text
+.
+├── .github/
+│   └── pull_request_template.md
+├── docs/
+│   ├── README.md
+│   ├── concurrency_report.md
+│   └── performance_report.md
+├── scripts/
+│   ├── pitr_backup.sh
+│   ├── rebuild.sql
+│   └── test_concurrency.py
+├── sql/
+│   ├── 00_setup.sql
+│   ├── 01_schema.sql
+│   ├── 02_seed.sql
+│   ├── 03_procedures.sql
+│   ├── 04_views.sql
+│   ├── 05_rbac.sql
+│   └── 06_maintenance.sql
+├── CONTEXT.md
+└── CONTRIBUTING.md
+```
 
 *Developed as a Database Administration course project.*
