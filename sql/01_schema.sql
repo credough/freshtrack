@@ -1,0 +1,1 @@
+-- Owner: Janeah | Purpose: Define the FreshTrack database schema.
