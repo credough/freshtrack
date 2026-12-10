@@ -1,0 +1,55 @@
+# FreshTrack PHP Backend
+
+The backend is a small JSON API. It uses PDO to connect to MySQL and calls the
+existing FreshTrack stored procedures and views instead of duplicating database
+business rules in PHP.
+
+For a beginner-friendly explanation, see [BACKEND_GUIDE.md](BACKEND_GUIDE.md).
+
+## Requirements
+
+- PHP 8.1 or newer
+- PHP PDO MySQL extension
+- MySQL 8.0 or newer
+- The FreshTrack database rebuilt with `scripts/rebuild.sql`
+
+## Start locally
+
+From the repository root:
+
+```powershell
+set DB_HOST=127.0.0.1
+set DB_PORT=3306
+set DB_NAME=freshtrack
+set DB_USER=root
+set DB_PASSWORD=your-password
+php -S 127.0.0.1:8000 -t backend backend/index.php
+```
+
+Open `http://127.0.0.1:8000/health`.
+
+Set `APP_DEBUG=1` only in development. It adds PDO error text to JSON responses.
+
+## Available endpoints
+
+- `GET /health` - Check the API and database connection.
+- `GET /products` - List products.
+- `GET /batches?product_id=1&status=Active` - List batches and optional filters.
+- `GET /expiry-risk` - Read the expiry dashboard view.
+- `GET /summary?year=2026&month=12` - Read the monthly report table.
+- `POST /summary/refresh` - Rebuild the monthly report table.
+- `POST /batch-statuses/evaluate` - Run expiry, depletion, markdown, and alert evaluation.
+- `POST /deductions` - Deduct stock using the existing FEFO procedure.
+- `POST /transactions/{id}/void` - Void a transaction and return its quantity.
+
+Example deduction:
+
+```json
+{
+  "product_id": 1,
+  "quantity": 2,
+  "processed_by": 1,
+  "sale_reference": "POS-TEST-001",
+  "deduction_type": "Point of Sale"
+}
+```

@@ -43,6 +43,8 @@ FreshTrack is a MySQL-based inventory database engine designed to manage perisha
 3. Connect with the MySQL client and run `SELECT VERSION();` to verify the server version.
 4. Run the rebuild script: `mysql -u root -p < scripts/rebuild.sql`.
 
+For the PHP/PDO JSON backend, see [backend/README.md](backend/README.md).
+
 For detailed setup instructions, see the [setup guide](docs/README.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow.
 
 ## Project Structure

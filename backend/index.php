@@ -1,0 +1,393 @@
+<?php
+
+declare(strict_types=1);
+
+// This is the small backend entry point for FreshTrack.
+// It opens one PDO database connection and sends JSON responses.
+
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+/**
+ * Read database settings from environment variables.
+ * These values let the API run locally without a second configuration file.
+ */
+function envValue(string $name, string $default = ''): string
+{
+    $value = getenv($name);
+    return $value === false || $value === '' ? $default : $value;
+}
+
+/**
+ * Send one consistent JSON response to the caller.
+ */
+function respond(int $status, array $body): void
+{
+    http_response_code($status);
+    echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/**
+ * Read a JSON request body and reject malformed JSON.
+ */
+function jsonBody(): array
+{
+    $raw = file_get_contents('php://input');
+    if ($raw === '' || $raw === false) {
+        return [];
+    }
+
+    $body = json_decode($raw, true);
+    if (!is_array($body)) {
+        respond(400, ['error' => 'Request body must be valid JSON.']);
+    }
+
+    return $body;
+}
+
+/**
+ * Require a positive integer. This protects database procedures and queries
+ * from negative values or text that cannot be used as an ID.
+ */
+function requiredPositiveInteger(array $data, string $name): int
+{
+    if (!array_key_exists($name, $data) || filter_var($data[$name], FILTER_VALIDATE_INT) === false) {
+        respond(400, ['error' => "Field '{$name}' must be a positive integer."]);
+    }
+
+    $value = (int) $data[$name];
+    if ($value <= 0) {
+        respond(400, ['error' => "Field '{$name}' must be a positive integer."]);
+    }
+
+    return $value;
+}
+
+/**
+ * Require a non-empty text field, while also trimming accidental spaces.
+ */
+function requiredText(array $data, string $name): string
+{
+    $value = isset($data[$name]) ? trim((string) $data[$name]) : '';
+    if ($value === '') {
+        respond(400, ['error' => "Field '{$name}' is required."]);
+    }
+
+    return $value;
+}
+
+try {
+    $dsn = sprintf(
+        'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+        envValue('DB_HOST', '127.0.0.1'),
+        envValue('DB_PORT', '3306'),
+        envValue('DB_NAME', 'freshtrack')
+    );
+
+    $pdo = new PDO(
+        $dsn,
+        envValue('DB_USER', 'root'),
+        envValue('DB_PASSWORD', ''),
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]
+    );
+} catch (PDOException $exception) {
+    respond(500, [
+        'error' => 'Could not connect to the FreshTrack database.',
+        'details' => envValue('APP_DEBUG') === '1' ? $exception->getMessage() : null,
+    ]);
+}
+
+/**
+ * Find the route from the request URL.
+ * Query parameters such as ?status=Active are removed here.
+ */
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$path = parse_url($requestUri, PHP_URL_PATH);
+$path = is_string($path) ? rtrim($path, '/') : '/';
+if ($path === '') {
+    $path = '/';
+}
+
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+try {
+    // Health check: confirms that the PHP server and database both work.
+    if ($method === 'GET' && $path === '/health') {
+        $pdo->query('SELECT 1');
+        respond(200, ['status' => 'ok', 'database' => 'connected']);
+    }
+
+    // API description.
+    if ($method === 'GET' && ($path === '/' || $path === '/api')) {
+        respond(200, [
+            'name' => 'FreshTrack backend',
+            'endpoints' => [
+                'GET /health',
+                'GET /products',
+                'GET /batches',
+                'GET /expiry-risk',
+                'GET /summary',
+                'POST /summary/refresh',
+                'POST /deductions',
+                'POST /batch-statuses/evaluate',
+                'POST /transactions/{id}/void',
+            ],
+        ]);
+    }
+
+    // Product list. This is useful for forms and FEFO stock checks.
+    if ($method === 'GET' && $path === '/products') {
+        $statement = $pdo->query(
+            'SELECT p.product_id, p.category_id, c.category_name, p.sku, p.product_name,
+                    p.unit_of_measure, p.unit_price, p.min_threshold, p.is_active
+             FROM Products p
+             JOIN Categories c ON c.category_id = p.category_id
+             ORDER BY p.product_id'
+        );
+        respond(200, ['data' => $statement->fetchAll()]);
+    }
+
+    // Batch list with optional product and status filters.
+    if ($method === 'GET' && $path === '/batches') {
+        $sql = 'SELECT b.*, p.sku, p.product_name
+                FROM Inventory_Batches b
+                JOIN Products p ON p.product_id = b.product_id';
+        $conditions = [];
+        $parameters = [];
+
+        if (isset($_GET['product_id']) && $_GET['product_id'] !== '') {
+            $productId = filter_var($_GET['product_id'], FILTER_VALIDATE_INT);
+            if ($productId === false || $productId <= 0) {
+                respond(400, ['error' => 'product_id must be a positive integer.']);
+            }
+            $conditions[] = 'b.product_id = ?';
+            $parameters[] = $productId;
+        }
+
+        if (isset($_GET['status']) && $_GET['status'] !== '') {
+            $conditions[] = 'b.batch_status = ?';
+            $parameters[] = trim((string) $_GET['status']);
+        }
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $sql .= ' ORDER BY b.product_id, b.expiration_date, b.batch_id';
+
+        $statement = $pdo->prepare($sql);
+        $statement->execute($parameters);
+        respond(200, ['data' => $statement->fetchAll()]);
+    }
+
+    // Expiry risk dashboard, backed by the existing database view.
+    if ($method === 'GET' && $path === '/expiry-risk') {
+        $statement = $pdo->query(
+            'SELECT * FROM v_batch_expiry_risk
+             ORDER BY days_to_expiry ASC, batch_id ASC'
+        );
+        respond(200, ['data' => $statement->fetchAll()]);
+    }
+
+    // Monthly sales and waste report, backed by the existing summary table.
+    if ($method === 'GET' && $path === '/summary') {
+        $sql = 'SELECT * FROM summary_monthly_spoilage_and_demand';
+        $parameters = [];
+        $conditions = [];
+
+        if (isset($_GET['year']) && $_GET['year'] !== '') {
+            $year = filter_var($_GET['year'], FILTER_VALIDATE_INT);
+            if ($year === false) {
+                respond(400, ['error' => 'year must be an integer.']);
+            }
+            $conditions[] = 'report_year = ?';
+            $parameters[] = $year;
+        }
+
+        if (isset($_GET['month']) && $_GET['month'] !== '') {
+            $month = filter_var($_GET['month'], FILTER_VALIDATE_INT);
+            if ($month === false || $month < 1 || $month > 12) {
+                respond(400, ['error' => 'month must be from 1 to 12.']);
+            }
+            $conditions[] = 'report_month = ?';
+            $parameters[] = $month;
+        }
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $sql .= ' ORDER BY report_year DESC, report_month DESC, total_sales_qty DESC';
+
+        $statement = $pdo->prepare($sql);
+        $statement->execute($parameters);
+        respond(200, ['data' => $statement->fetchAll()]);
+    }
+
+    // Rebuild the monthly report table from the live transaction data.
+    if ($method === 'POST' && $path === '/summary/refresh') {
+        $pdo->exec('CALL sp_refresh_monthly_summary()');
+        respond(200, ['status' => 'refreshed']);
+    }
+
+    // Deduct FEFO stock by calling the existing database procedure.
+    // This is the recommended way to add POS, transfer, or adjustment outflows.
+    if ($method === 'POST' && $path === '/deductions') {
+        $body = jsonBody();
+        $productId = requiredPositiveInteger($body, 'product_id');
+        $quantity = requiredPositiveInteger($body, 'quantity');
+        $processedBy = requiredPositiveInteger($body, 'processed_by');
+        $deductionType = trim((string) ($body['deduction_type'] ?? 'Point of Sale'));
+
+        $allowedTypes = ['Point of Sale', 'Internal Transfer', 'Adjustment'];
+        if (!in_array($deductionType, $allowedTypes, true)) {
+            respond(400, [
+                'error' => 'deduction_type must be Point of Sale, Internal Transfer, or Adjustment.',
+            ]);
+        }
+
+        $saleReference = null;
+        if ($deductionType === 'Point of Sale') {
+            $saleReference = requiredText($body, 'sale_reference');
+        } elseif (isset($body['sale_reference']) && trim((string) $body['sale_reference']) !== '') {
+            $saleReference = trim((string) $body['sale_reference']);
+        }
+
+        $statement = $pdo->prepare(
+            'CALL sp_fefo_deduct(?, ?, ?, ?, ?)'
+        );
+        $statement->execute([
+            $productId,
+            $quantity,
+            $processedBy,
+            $saleReference,
+            $deductionType,
+        ]);
+
+        respond(200, [
+            'status' => 'deducted',
+            'product_id' => $productId,
+            'quantity' => $quantity,
+            'deduction_type' => $deductionType,
+        ]);
+    }
+
+    // Run the existing daily batch-status and markdown rules now.
+    if ($method === 'POST' && $path === '/batch-statuses/evaluate') {
+        $pdo->exec('CALL sp_evaluate_batch_statuses()');
+        respond(200, ['status' => 'evaluated']);
+    }
+
+    // Void one deduction transaction and return its stock to the batch.
+    // The original row is retained for audit history, with is_voided set to TRUE.
+    if ($method === 'POST' && preg_match('#^/transactions/([1-9][0-9]*)/void$#', $path, $matches)) {
+        $transactionId = (int) $matches[1];
+
+        $pdo->beginTransaction();
+
+        $statement = $pdo->prepare(
+            'SELECT transaction_id, batch_id, quantity_deducted, is_voided
+             FROM Stock_Deduction_Transactions
+             WHERE transaction_id = ?
+             FOR UPDATE'
+        );
+        $statement->execute([$transactionId]);
+        $transaction = $statement->fetch();
+
+        if (!$transaction) {
+            $pdo->rollBack();
+            respond(404, ['error' => 'Transaction not found.']);
+        }
+        if ((bool) $transaction['is_voided']) {
+            $pdo->rollBack();
+            respond(409, ['error' => 'Transaction is already voided.']);
+        }
+
+        $batchStatement = $pdo->prepare(
+            'SELECT remaining_quantity, initial_quantity, batch_status
+             FROM Inventory_Batches
+             WHERE batch_id = ?
+             FOR UPDATE'
+        );
+        $batchStatement->execute([(int) $transaction['batch_id']]);
+        $batch = $batchStatement->fetch();
+
+        if (!$batch) {
+            $pdo->rollBack();
+            respond(404, ['error' => 'Related inventory batch not found.']);
+        }
+
+        $newRemaining = min(
+            (int) $batch['initial_quantity'],
+            (int) $batch['remaining_quantity'] + (int) $transaction['quantity_deducted']
+        );
+
+        $updateTransaction = $pdo->prepare(
+            'UPDATE Stock_Deduction_Transactions
+             SET is_voided = TRUE
+             WHERE transaction_id = ?'
+        );
+        $updateTransaction->execute([$transactionId]);
+
+        $updateBatch = $pdo->prepare(
+            'UPDATE Inventory_Batches
+             SET remaining_quantity = ?,
+                 batch_status = CASE
+                     WHEN ? = 0 THEN batch_status
+                     WHEN batch_status = \'Depleted\' THEN \'Active\'
+                     ELSE batch_status
+                 END,
+                 status_updated_at = CASE
+                     WHEN batch_status = \'Depleted\' THEN CURRENT_TIMESTAMP
+                     ELSE status_updated_at
+                 END
+             WHERE batch_id = ?'
+        );
+        $updateBatch->execute([
+            $newRemaining,
+            $newRemaining,
+            (int) $transaction['batch_id'],
+        ]);
+
+        $pdo->commit();
+        respond(200, [
+            'status' => 'voided',
+            'transaction_id' => $transactionId,
+            'returned_quantity' => (int) $transaction['quantity_deducted'],
+        ]);
+    }
+
+    respond(404, ['error' => 'Endpoint not found.']);
+} catch (PDOException $exception) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
+    $sqlState = $exception->errorInfo[0] ?? null;
+    respond(
+        in_array($sqlState, ['45000', '23000'], true) ? 400 : 500,
+        [
+            'error' => 'The database could not complete this request.',
+            'details' => envValue('APP_DEBUG') === '1' ? $exception->getMessage() : null,
+        ]
+    );
+} catch (Throwable $exception) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
+    respond(500, [
+        'error' => 'An unexpected server error occurred.',
+        'details' => envValue('APP_DEBUG') === '1' ? $exception->getMessage() : null,
+    ]);
+}
