@@ -32,7 +32,7 @@ FreshTrack is a MySQL-based inventory database engine designed to manage perisha
 | --- | --- |
 | Database | MySQL 8.0+, InnoDB |
 | Backend/Web | PHP with PDO |
-| Frontend | HTML, CSS, JavaScript, Bootstrap |
+| Frontend | HTML, CSS, JavaScript |
 | Scheduling | MySQL Event Scheduler |
 | Core Concepts | Row-level locking, window functions, summary table, RBAC with MySQL roles, binary logs, mysqldump |
 
@@ -45,6 +45,8 @@ FreshTrack is a MySQL-based inventory database engine designed to manage perisha
 
 For the PHP/PDO JSON backend, see [backend/README.md](backend/README.md).
 
+For the inventory dashboard, see [frontend/README.md](frontend/README.md).
+
 For detailed setup instructions, see the [setup guide](docs/README.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow.
 
 ## Project Structure
@@ -53,10 +55,20 @@ For detailed setup instructions, see the [setup guide](docs/README.md). See [CON
 .
 ├── .github/
 │   └── pull_request_template.md
+├── backend/
+│   ├── BACKEND_GUIDE.md
+│   ├── README.md
+│   └── index.php
 ├── docs/
 │   ├── README.md
+│   ├── freshtrack-logo.png
 │   ├── concurrency_report.md
 │   └── performance_report.md
+├── frontend/
+│   ├── README.md
+│   ├── app.js
+│   ├── index.html
+│   └── styles.css
 ├── scripts/
 │   ├── pitr_backup.sh
 │   ├── rebuild.sql
