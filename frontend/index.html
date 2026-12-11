@@ -346,8 +346,8 @@
         <label class="form-field">Quantity
           <input name="quantity" type="number" min="1" step="1" required>
         </label>
-        <label class="form-field">User ID
-          <input name="processed_by" type="number" min="1" step="1" required>
+        <label class="form-field">Processed by
+          <select name="processed_by" id="deduction-user" required><option value="">Loading active users…</option></select>
         </label>
       </div>
       <label class="form-field">Type
