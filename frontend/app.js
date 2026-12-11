@@ -206,6 +206,14 @@ function productLabel(product) {
   return `<span class="product-cell"><strong>${escapeHtml(product.product_name)}</strong><span>${escapeHtml(product.sku)}</span></span>`;
 }
 
+function isExpiredBatch(batch) {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const expirationDate = String(batch.expiration_date || '').slice(0, 10);
+  return batch.batch_status === 'Expired'
+    || (/^\d{4}-\d{2}-\d{2}$/.test(expirationDate) && expirationDate < today);
+}
+
 function rowAction(batch) {
   if (!canUse('dispose') || Number(batch.remaining_quantity) <= 0) return '';
   const urgent = batch.batch_status === 'Expired' || ['Critical', 'Expired'].includes(batch.risk_tier);
@@ -822,7 +830,16 @@ function openDisposalDialog(batchId) {
 }
 
 function updateRecipientField() {
-  const required = $('#disposal-action').value !== 'Discarded';
+  const action = $('#disposal-action');
+  const expired = isExpiredBatch(state.disposalBatch || {});
+  const donateOption = action.querySelector('option[value="Donated"]');
+  donateOption.disabled = expired;
+  $('#expired-donation-note').hidden = !expired;
+  if (expired && action.value === 'Donated') {
+    action.value = 'Discarded';
+    showDisposalError('Expired batches cannot be donated.');
+  }
+  const required = action.value !== 'Discarded';
   $('#recipient-field').hidden = !required;
   $('#disposal-recipient').required = required;
 }
@@ -844,6 +861,7 @@ async function submitDisposal(event) {
   error.hidden = true;
 
   if (!batch) return showDisposalError('Choose an inventory batch before recording this action.');
+  if (action === 'Donated' && isExpiredBatch(batch)) return showDisposalError('Expired batches cannot be donated.');
   if (!Number.isInteger(quantity) || quantity < 1) return showDisposalError('Enter a quantity of at least 1.');
   if (quantity > Number(batch.remaining_quantity)) return showDisposalError(`Only ${formatNumber(batch.remaining_quantity)} units remain in this batch.`);
   if (action !== 'Discarded' && !recipient) return showDisposalError('Enter the recipient name for this donation or liquidation.');

@@ -431,6 +431,8 @@ try {
         $pdo->beginTransaction();
         $batchStatement = $pdo->prepare(
             'SELECT b.remaining_quantity, b.unit_cost, b.batch_status,
+                    CASE WHEN b.batch_status = \'Expired\' OR b.expiration_date < CURDATE()
+                         THEN 1 ELSE 0 END AS is_expired,
                     b.batch_number, b.expiration_date, p.product_name, p.sku
              FROM Inventory_Batches b
              JOIN Products p ON p.product_id = b.product_id
@@ -443,6 +445,10 @@ try {
         if (!$batch) {
             $pdo->rollBack();
             respond(404, ['error' => 'That inventory batch could not be found.']);
+        }
+        if ($action === 'Donated' && (int) $batch['is_expired'] === 1) {
+            $pdo->rollBack();
+            respond(400, ['error' => 'Expired batches cannot be donated.']);
         }
         $onHand = (int) $batch['remaining_quantity'];
         if ($onHand <= 0) {
