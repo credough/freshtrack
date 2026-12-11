@@ -41,4 +41,5 @@ the sidebar shows when the API is reachable.
 The theme control switches between light and dark mode and remembers the choice.
 The stock deduction form calls the database's FEFO procedure. Disposal actions
 are recorded in the database, and tables support search, filters, sorting, and
-pagination.
+pagination. The operator is selected from active users in the deduction form
+and is also recorded for disposal actions; the app does not have login yet.

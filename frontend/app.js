@@ -4,13 +4,14 @@ const apiBase = (localStorage.getItem('freshtrack-api-base') || defaultApiBase).
 const pageSize = 25;
 const state = {
   products: [],
+  users: [],
   categories: [],
   batches: [],
   risks: [],
   reports: [],
   transactions: [],
   disposals: [],
-  loaded: { products: false, categories: false, batches: false, risks: false, reports: false, transactions: false, disposals: false },
+  loaded: { products: false, users: false, categories: false, batches: false, risks: false, reports: false, transactions: false, disposals: false },
   disposalBatch: null,
   activeTransactionTab: 'sales',
   groupBySale: false,
@@ -454,6 +455,7 @@ function renderAll() {
   renderSales();
   renderDisposals();
   populateProductOptions();
+  populateUserOptions();
 }
 
 function populateProductOptions() {
@@ -463,6 +465,20 @@ function populateProductOptions() {
     `<option value="${Number(product.product_id)}">${escapeHtml(product.product_name)} (${escapeHtml(product.sku)})</option>`
   ).join('');
   if (currentValue) select.value = currentValue;
+}
+
+function populateUserOptions() {
+  const select = $('#deduction-user');
+  const currentValue = select.value;
+  select.innerHTML = '<option value="">Choose an active user</option>' + state.users.map((user) => {
+    const role = String(user.role_name).replace(/_/g, ' ');
+    return `<option value="${Number(user.user_id)}">${escapeHtml(user.full_name)} — ${escapeHtml(role)}</option>`;
+  }).join('');
+  select.value = state.users.some((user) => String(user.user_id) === currentValue)
+    ? currentValue
+    : String(state.users[0]?.user_id || '');
+  select.disabled = !state.loaded.users || state.users.length === 0;
+  $('#submit-deduction').disabled = select.disabled;
 }
 
 function populateFilterOptions() {
@@ -492,6 +508,7 @@ async function loadData({ keepNotice = false } = {}) {
   const endpoints = [
     ['health', '/health'],
     ['products', '/products'],
+    ['users', '/users'],
     ['categories', '/categories'],
     ['batches', '/batches'],
     ['risks', '/expiry-risk'],
@@ -520,6 +537,7 @@ async function loadData({ keepNotice = false } = {}) {
 
   if (errors.length) showNotice(`Some information could not be loaded: ${errors[0]}`, 'error');
   else if (!keepNotice) clearNotice();
+  return errors.length === 0;
 }
 
 function resetPage(name) {
@@ -618,7 +636,9 @@ function setTheme(theme) {
 
 function openDeductionDialog() {
   $('#deduction-error').hidden = true;
+  const selectedUser = $('#deduction-user').value;
   $('#deduction-form').reset();
+  if (selectedUser) $('#deduction-user').value = selectedUser;
   $('#sale-reference-field').hidden = false;
   $('#sale-reference-field input').required = $('#deduction-type').value === 'Point of Sale';
   if (typeof $('#deduction-dialog').showModal === 'function') $('#deduction-dialog').showModal();
@@ -714,9 +734,11 @@ async function submitDisposal(event) {
   const action = $('#disposal-action').value;
   const quantity = Number($('#disposal-quantity').value);
   const recipient = $('#disposal-recipient').value.trim();
+  const loggedByUserId = Number($('#deduction-user').value);
   error.hidden = true;
 
   if (!batch) return showDisposalError('Choose an inventory batch before recording this action.');
+  if (!Number.isInteger(loggedByUserId) || loggedByUserId < 1) return showDisposalError('Select an active user in Deduct stock first.');
   if (!Number.isInteger(quantity) || quantity < 1) return showDisposalError('Enter a quantity of at least 1.');
   if (quantity > Number(batch.remaining_quantity)) return showDisposalError(`Only ${formatNumber(batch.remaining_quantity)} units remain in this batch.`);
   if (action !== 'Discarded' && !recipient) return showDisposalError('Enter the recipient name for this donation or liquidation.');
@@ -729,16 +751,21 @@ async function submitDisposal(event) {
         batch_id: Number(batch.batch_id),
         quantity,
         action_taken: action,
+        logged_by_user_id: loggedByUserId,
         recipient_name: recipient,
         reason_notes: $('#disposal-reason').value.trim(),
       }),
     });
     $('#disposal-dialog').close();
     state.disposalBatch = null;
-    await loadData({ keepNotice: true });
+    const dataRefreshed = await loadData({ keepNotice: true });
     const actionLabel = { Discarded: 'Discarded', Donated: 'Donated', Liquidated: 'Liquidated' }[result.action_taken];
-    const reportMessage = result.report_refreshed === false ? ' Report refresh failed; refresh Reports before presenting.' : '';
-    showNotice(`${actionLabel} ${formatNumber(result.quantity_removed)} ${Number(result.quantity_removed) === 1 ? 'unit' : 'units'} of ${result.product_name}.${reportMessage}`, result.report_refreshed === false ? 'error' : 'success');
+    const refreshWarnings = [
+      result.report_refreshed === false ? 'Monthly report refresh failed.' : '',
+      !dataRefreshed ? 'Some dashboard data could not be refreshed.' : '',
+    ].filter(Boolean);
+    const warning = refreshWarnings.length ? ` ${refreshWarnings.join(' ')}` : '';
+    showNotice(`${actionLabel} ${formatNumber(result.quantity_removed)} ${Number(result.quantity_removed) === 1 ? 'unit' : 'units'} of ${result.product_name}.${warning}`, warning ? 'error' : 'success');
   } catch (requestError) {
     showDisposalError(requestError.message);
   } finally {

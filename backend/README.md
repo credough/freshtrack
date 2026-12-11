@@ -34,6 +34,7 @@ Set `APP_DEBUG=1` only in development. It adds PDO error text to JSON responses.
 
 - `GET /health` - Check the API and database connection.
 - `GET /products` - List products.
+- `GET /users` - List active users for operator selection.
 - `GET /categories` - List product categories for filters.
 - `GET /batches?product_id=1&status=Active` - List batches and optional filters.
 - `GET /expiry-risk` - Read the expiry dashboard view.
@@ -46,8 +47,8 @@ Set `APP_DEBUG=1` only in development. It adds PDO error text to JSON responses.
 - `POST /deductions` - Deduct stock using the existing FEFO procedure.
 - `POST /transactions/{id}/void` - Void a transaction and return its quantity.
 
-There is no login system yet. Disposal and donation records are attributed to
-seeded user ID `3` (`clerk_maria`) for the demo.
+There is no login system yet. The deduction form lets the operator select an
+active user; the same selected user is recorded for disposals and donations.
 
 Example deduction:
 
