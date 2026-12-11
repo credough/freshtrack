@@ -53,6 +53,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.login-screen { display: grid; min-height: 100vh; place-items: center; padding: 24px; }
+.login-card { width: min(420px, 100%); padding: 28px; }
+.login-brand { margin: 0 0 24px; }
+.login-card h1 { margin-bottom: 4px; }
+.login-card > .page-subtitle { margin-bottom: 22px; }
+.login-card form { display: grid; gap: 2px; }
+.login-card form .button, .login-theme-toggle { width: 100%; }
+.login-theme-toggle { margin-top: 12px; }
+.account-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-muted); }
+.account-card strong, .account-card span { display: block; overflow-wrap: anywhere; }
+.account-card strong { font-size: 12px; }
+.account-card span { color: var(--text-muted); font-size: 10px; text-transform: capitalize; }
+.account-card .button { min-height: 32px; padding: 0 9px; font-size: 10px; }
+
 button, input, select { font: inherit; }
 button { color: inherit; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -307,7 +321,10 @@ td:first-child { color: var(--text); font-weight: 600; }
   .nav-link { min-height: 38px; flex: 0 0 auto; gap: 7px; padding: 0 10px; font-size: 11px; }
   .nav-link svg { width: 16px; height: 16px; }
   .main-nav { padding-right: 42px; }
-  .sidebar-bottom { position: absolute; top: 10px; right: 12px; display: block; margin: 0; }
+  .sidebar-bottom { position: static; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 0; }
+  .account-card { min-width: 0; flex: 1; padding: 3px 0; border: 0; background: transparent; }
+  .account-card > div { min-width: 0; }
+  .account-card .button { min-height: 34px; }
   .theme-toggle { width: 38px; min-height: 38px; justify-content: center; padding: 0; }
   .theme-toggle span { display: none; }
   .main-content { min-height: calc(100vh - 106px); margin-left: 0; padding: 25px 20px 18px; }

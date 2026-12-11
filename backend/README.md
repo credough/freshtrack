@@ -26,13 +26,14 @@ set DB_PASSWORD=your-password
 php -S 127.0.0.1:8000 -t backend backend/index.php
 ```
 
-Open `http://127.0.0.1:8000/health`.
+Open `http://127.0.0.1:8000/health` after signing in.
 
 Set `APP_DEBUG=1` only in development. It adds PDO error text to JSON responses.
 
 ## Available endpoints
 
 - `GET /health` - Check the API and database connection.
+- `POST /login`, `POST /logout`, `GET /me` - Manage the PHP session.
 - `GET /products` - List products.
 - `GET /users` - List active users for operator selection.
 - `GET /categories` - List product categories for filters.
@@ -47,8 +48,9 @@ Set `APP_DEBUG=1` only in development. It adds PDO error text to JSON responses.
 - `POST /deductions` - Deduct stock using the existing FEFO procedure.
 - `POST /transactions/{id}/void` - Void a transaction and return its quantity.
 
-There is no login system yet. The deduction form lets the operator select an
-active user; the same selected user is recorded for disposals and donations.
+Login uses an HttpOnly PHP session cookie. Run `php backend\set_demo_passwords.php`
+once to set active demo accounts to `freshtrack123`; protected endpoints enforce
+the signed-in user's role and use that user's ID for stock actions.
 
 Example deduction:
 
@@ -56,7 +58,6 @@ Example deduction:
 {
   "product_id": 1,
   "quantity": 2,
-  "processed_by": 1,
   "sale_reference": "POS-TEST-001",
   "deduction_type": "Point of Sale"
 }
