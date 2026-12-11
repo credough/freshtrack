@@ -49,6 +49,15 @@ For the inventory dashboard, see [frontend/README.md](frontend/README.md).
 
 For detailed setup instructions, see the [setup guide](docs/README.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow.
 
+## Demo Login
+
+Run `php backend\set_demo_passwords.php` once to set all active accounts to `freshtrack123`.
+- `warehouse_manager`: all screens and actions.
+- `inventory_clerk`: all screens; dispose and evaluate statuses, but cannot deduct stock.
+- `pos_service`: Overview, Inventory, and Expiry risk; can deduct stock only.
+- `compliance_auditor`: read-only access to all screens.
+Sign in with any active username; API permissions are enforced server-side.
+
 ## Project Structure
 
 ```text
@@ -58,7 +67,8 @@ For detailed setup instructions, see the [setup guide](docs/README.md). See [CON
 ├── backend/
 │   ├── BACKEND_GUIDE.md
 │   ├── README.md
-│   └── index.php
+│   ├── index.php
+│   └── set_demo_passwords.php
 ├── docs/
 │   ├── README.md
 │   ├── freshtrack-logo.png

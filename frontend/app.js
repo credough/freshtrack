@@ -3,15 +3,15 @@ const defaultApiBase = `${apiProtocol}//${window.location.hostname || '127.0.0.1
 const apiBase = (localStorage.getItem('freshtrack-api-base') || defaultApiBase).replace(/\/+$/, '');
 const pageSize = 25;
 const state = {
+  currentUser: null,
   products: [],
-  users: [],
   categories: [],
   batches: [],
   risks: [],
   reports: [],
   transactions: [],
   disposals: [],
-  loaded: { products: false, users: false, categories: false, batches: false, risks: false, reports: false, transactions: false, disposals: false },
+  loaded: { products: false, categories: false, batches: false, risks: false, reports: false, transactions: false, disposals: false },
   disposalBatch: null,
   activeTransactionTab: 'sales',
   groupBySale: false,
@@ -73,6 +73,7 @@ function daysText(value) {
 async function apiRequest(path, options = {}) {
   const response = await fetch(`${apiBase}${path}`, {
     ...options,
+    credentials: 'include',
     headers: {
       Accept: 'application/json',
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -80,7 +81,17 @@ async function apiRequest(path, options = {}) {
     },
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || `Request failed (${response.status}).`);
+  if (response.status === 401 && path !== '/login' && path !== '/me') {
+    showLoginScreen('Your session has expired. Sign in again.');
+  }
+  if (response.status === 403 && !$('#app-shell').hidden) {
+    showNotice(result.error || 'Your role does not allow this action.', 'error');
+  }
+  if (!response.ok) {
+    const error = new Error(result.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
@@ -104,8 +115,57 @@ function clearNotice() {
   $('#notice').className = 'notice';
 }
 
+function canUse(action) {
+  const permissions = {
+    deduct: ['warehouse_manager', 'pos_service'],
+    dispose: ['warehouse_manager', 'inventory_clerk'],
+    evaluate: ['warehouse_manager', 'inventory_clerk'],
+  };
+  return permissions[action]?.includes(state.currentUser?.role_name) || false;
+}
+
+function canView(name) {
+  return state.currentUser?.role_name !== 'pos_service'
+    || ['overview', 'inventory', 'expiry'].includes(name);
+}
+
+function roleLabel(role) {
+  return String(role || '').replace(/_/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+function applyRoleAccess() {
+  const role = state.currentUser?.role_name;
+  $('#open-deduction').hidden = !canUse('deduct');
+  $('#evaluate-button').hidden = !canUse('evaluate');
+  $('#evaluate-button-secondary').hidden = !canUse('evaluate');
+  $('#summary-refresh').hidden = role !== 'warehouse_manager';
+  $('[data-view="transactions"]').hidden = role === 'pos_service';
+  $('[data-view="reports"]').hidden = role === 'pos_service';
+}
+
+function showLoginScreen(message = '') {
+  state.currentUser = null;
+  $('#app-shell').hidden = true;
+  $('#login-screen').hidden = false;
+  $('#login-error').textContent = message;
+  $('#login-error').hidden = !message;
+  $('#login-form').reset();
+}
+
+function setSignedInUser(user) {
+  state.currentUser = user;
+  $('#signed-in-name').textContent = user.full_name;
+  $('#signed-in-role').textContent = roleLabel(user.role_name);
+  applyRoleAccess();
+  if (!canView(document.querySelector('.view-panel.is-visible')?.id.replace('view-', ''))) {
+    showView('overview');
+  }
+  $('#login-screen').hidden = true;
+  $('#app-shell').hidden = false;
+}
+
 function showView(name) {
-  if (!viewCopy[name]) return;
+  if (!viewCopy[name] || !canView(name)) return;
   document.querySelectorAll('.view-panel').forEach((panel) => {
     const active = panel.id === `view-${name}`;
     panel.classList.toggle('is-visible', active);
@@ -147,7 +207,7 @@ function productLabel(product) {
 }
 
 function rowAction(batch) {
-  if (Number(batch.remaining_quantity) <= 0) return '';
+  if (!canUse('dispose') || Number(batch.remaining_quantity) <= 0) return '';
   const urgent = batch.batch_status === 'Expired' || ['Critical', 'Expired'].includes(batch.risk_tier);
   return `<button type="button" class="row-action${urgent ? ' is-urgent' : ''}" data-dispose-batch="${Number(batch.batch_id)}">Dispose / Donate</button>`;
 }
@@ -455,7 +515,6 @@ function renderAll() {
   renderSales();
   renderDisposals();
   populateProductOptions();
-  populateUserOptions();
 }
 
 function populateProductOptions() {
@@ -465,20 +524,6 @@ function populateProductOptions() {
     `<option value="${Number(product.product_id)}">${escapeHtml(product.product_name)} (${escapeHtml(product.sku)})</option>`
   ).join('');
   if (currentValue) select.value = currentValue;
-}
-
-function populateUserOptions() {
-  const select = $('#deduction-user');
-  const currentValue = select.value;
-  select.innerHTML = '<option value="">Choose an active user</option>' + state.users.map((user) => {
-    const role = String(user.role_name).replace(/_/g, ' ');
-    return `<option value="${Number(user.user_id)}">${escapeHtml(user.full_name)} — ${escapeHtml(role)}</option>`;
-  }).join('');
-  select.value = state.users.some((user) => String(user.user_id) === currentValue)
-    ? currentValue
-    : String(state.users[0]?.user_id || '');
-  select.disabled = !state.loaded.users || state.users.length === 0;
-  $('#submit-deduction').disabled = select.disabled;
 }
 
 function populateFilterOptions() {
@@ -508,14 +553,17 @@ async function loadData({ keepNotice = false } = {}) {
   const endpoints = [
     ['health', '/health'],
     ['products', '/products'],
-    ['users', '/users'],
     ['categories', '/categories'],
     ['batches', '/batches'],
     ['risks', '/expiry-risk'],
-    ['reports', '/summary'],
-    ['transactions', '/transactions'],
-    ['disposals', '/disposals'],
   ];
+  if (state.currentUser.role_name !== 'pos_service') {
+    endpoints.push(
+      ['reports', '/summary'],
+      ['transactions', '/transactions'],
+      ['disposals', '/disposals'],
+    );
+  }
   const results = await Promise.allSettled(endpoints.map(([, path]) => apiRequest(path)));
   const errors = [];
   results.forEach((result, index) => {
@@ -632,13 +680,12 @@ function setTheme(theme) {
   const dark = theme === 'dark';
   $('#theme-toggle').setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
   $('#theme-label').textContent = `${dark ? 'Light' : 'Dark'} mode`;
+  $('#login-theme-toggle').textContent = `Use ${dark ? 'light' : 'dark'} theme`;
 }
 
 function openDeductionDialog() {
   $('#deduction-error').hidden = true;
-  const selectedUser = $('#deduction-user').value;
   $('#deduction-form').reset();
-  if (selectedUser) $('#deduction-user').value = selectedUser;
   $('#sale-reference-field').hidden = false;
   $('#sale-reference-field input').required = $('#deduction-type').value === 'Point of Sale';
   if (typeof $('#deduction-dialog').showModal === 'function') $('#deduction-dialog').showModal();
@@ -654,7 +701,6 @@ async function submitDeduction(event) {
   const payload = {
     product_id: Number(formData.get('product_id')),
     quantity: Number(formData.get('quantity')),
-    processed_by: Number(formData.get('processed_by')),
     deduction_type: String(formData.get('deduction_type')),
   };
   const saleReference = String(formData.get('sale_reference') || '').trim();
@@ -673,6 +719,67 @@ async function submitDeduction(event) {
     errorBox.hidden = false;
   } finally {
     submitButton.disabled = false;
+  }
+}
+
+async function submitLogin(event) {
+  event.preventDefault();
+  const username = $('#login-username').value.trim();
+  const password = $('#login-password').value;
+  const error = $('#login-error');
+  const button = $('#login-submit');
+  error.hidden = true;
+  if (!username || !password) {
+    error.textContent = 'Enter your username and password.';
+    error.hidden = false;
+    return;
+  }
+
+  button.disabled = true;
+  try {
+    const result = await apiRequest('/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    $('#login-form').reset();
+    setSignedInUser(result.user);
+    await loadData();
+  } catch (requestError) {
+    error.textContent = requestError.status === 401
+      ? 'Invalid username or password.'
+      : requestError.message === 'Failed to fetch'
+        ? 'Cannot reach the FreshTrack API. Check that the backend is running.'
+        : requestError.message;
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function signOut() {
+  const button = $('#logout-button');
+  button.disabled = true;
+  try {
+    await apiRequest('/logout', { method: 'POST' });
+    showLoginScreen();
+  } catch (error) {
+    showNotice(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function initializeApp() {
+  setTheme(localStorage.getItem('freshtrack-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setTransactionTab('sales');
+  setConnection(false);
+  try {
+    const result = await apiRequest('/me');
+    setSignedInUser(result.user);
+    await loadData();
+  } catch (error) {
+    if (error.status === 401) showLoginScreen();
+    else showLoginScreen('Cannot reach the FreshTrack API. Check that the backend is running.');
   }
 }
 
@@ -734,11 +841,9 @@ async function submitDisposal(event) {
   const action = $('#disposal-action').value;
   const quantity = Number($('#disposal-quantity').value);
   const recipient = $('#disposal-recipient').value.trim();
-  const loggedByUserId = Number($('#deduction-user').value);
   error.hidden = true;
 
   if (!batch) return showDisposalError('Choose an inventory batch before recording this action.');
-  if (!Number.isInteger(loggedByUserId) || loggedByUserId < 1) return showDisposalError('Select an active user in Deduct stock first.');
   if (!Number.isInteger(quantity) || quantity < 1) return showDisposalError('Enter a quantity of at least 1.');
   if (quantity > Number(batch.remaining_quantity)) return showDisposalError(`Only ${formatNumber(batch.remaining_quantity)} units remain in this batch.`);
   if (action !== 'Discarded' && !recipient) return showDisposalError('Enter the recipient name for this donation or liquidation.');
@@ -751,7 +856,6 @@ async function submitDisposal(event) {
         batch_id: Number(batch.batch_id),
         quantity,
         action_taken: action,
-        logged_by_user_id: loggedByUserId,
         recipient_name: recipient,
         reason_notes: $('#disposal-reason').value.trim(),
       }),
@@ -816,6 +920,9 @@ document.addEventListener('click', (event) => {
 });
 
 $('#refresh-button').addEventListener('click', () => loadData());
+$('#login-form').addEventListener('submit', submitLogin);
+$('#logout-button').addEventListener('click', signOut);
+$('#login-theme-toggle').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 $('#evaluate-button').addEventListener('click', (event) => evaluateStatuses(event.currentTarget));
 $('#evaluate-button-secondary').addEventListener('click', (event) => evaluateStatuses(event.currentTarget));
 $('#summary-refresh').addEventListener('click', (event) => refreshSummary(event.currentTarget));
@@ -849,9 +956,5 @@ $('#group-by-sale').addEventListener('change', (event) => {
   renderSales();
 });
 $('#theme-toggle').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-
-setTheme(localStorage.getItem('freshtrack-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 $('#sale-reference-field input').required = true;
-setTransactionTab('sales');
-setConnection(false);
-loadData();
+initializeApp();

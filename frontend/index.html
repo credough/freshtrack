@@ -14,7 +14,29 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
+  <section class="login-screen" id="login-screen" aria-label="Sign in">
+    <section class="login-card panel" aria-labelledby="login-title">
+      <a class="brand login-brand" href="#" aria-label="FreshTrack home">
+        <img src="../docs/freshtrack-logo.png" alt="" class="brand-logo">
+        <span class="brand-name">FreshTrack</span>
+      </a>
+      <h1 id="login-title">Sign in</h1>
+      <p class="page-subtitle">Use your FreshTrack account to continue.</p>
+      <form id="login-form" novalidate>
+        <label class="form-field">Username
+          <input id="login-username" name="username" type="text" autocomplete="username" required>
+        </label>
+        <label class="form-field">Password
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <button class="button button-primary" type="submit" id="login-submit">Sign in</button>
+      </form>
+      <button class="button button-secondary login-theme-toggle" type="button" id="login-theme-toggle">Use dark theme</button>
+    </section>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" aria-label="Main navigation">
       <a class="brand" href="#" aria-label="FreshTrack home">
         <img src="../docs/freshtrack-logo.png" alt="" class="brand-logo">
@@ -46,6 +68,13 @@
       </nav>
 
       <div class="sidebar-bottom">
+        <div class="account-card">
+          <div>
+            <strong id="signed-in-name"></strong>
+            <span id="signed-in-role"></span>
+          </div>
+          <button class="button button-secondary" type="button" id="logout-button">Sign out</button>
+        </div>
         <div class="connection-card">
           <span class="connection-dot" id="connection-dot"></span>
           <div>
@@ -342,14 +371,9 @@
       <label class="form-field">Product
         <select name="product_id" id="deduction-product" required><option value="">Choose a product</option></select>
       </label>
-      <div class="form-row">
-        <label class="form-field">Quantity
-          <input name="quantity" type="number" min="1" step="1" required>
-        </label>
-        <label class="form-field">Processed by
-          <select name="processed_by" id="deduction-user" required><option value="">Loading active users…</option></select>
-        </label>
-      </div>
+      <label class="form-field">Quantity
+        <input name="quantity" type="number" min="1" step="1" required>
+      </label>
       <label class="form-field">Type
         <select name="deduction_type" id="deduction-type" required>
           <option>Point of Sale</option><option>Internal Transfer</option><option>Adjustment</option>

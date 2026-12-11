@@ -6,7 +6,12 @@ declare(strict_types=1);
 // It opens one PDO database connection and sends JSON responses.
 
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+if (preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#i', $origin)) {
+    header("Access-Control-Allow-Origin: {$origin}");
+    header('Access-Control-Allow-Credentials: true');
+    header('Vary: Origin');
+}
 header('Access-Control-Allow-Headers: Content-Type');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 
@@ -14,6 +19,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+session_start();
 
 /**
  * Read database settings from environment variables.
@@ -71,12 +85,10 @@ function requiredPositiveInteger(array $data, string $name): int
     return $value;
 }
 
-function requireActiveUser(PDO $pdo, int $userId): void
+function requireRole(array $user, array $allowedRoles): void
 {
-    $statement = $pdo->prepare('SELECT user_id FROM Users WHERE user_id = ? AND is_active = TRUE');
-    $statement->execute([$userId]);
-    if (!$statement->fetch()) {
-        respond(400, ['error' => 'Select an active user for this action.']);
+    if (!in_array($user['role_name'] ?? '', $allowedRoles, true)) {
+        respond(403, ['error' => 'Your role does not allow this action.']);
     }
 }
 
@@ -132,6 +144,65 @@ if ($path === '') {
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
+    if ($method === 'POST' && $path === '/login') {
+        $body = jsonBody();
+        $username = $body['username'] ?? null;
+        $password = $body['password'] ?? null;
+        if (!is_string($username) || !is_string($password) || trim($username) === '' || $password === '') {
+            respond(400, ['error' => 'Enter your username and password.']);
+        }
+
+        $statement = $pdo->prepare(
+            'SELECT user_id, password_hash, full_name, role_name
+             FROM Users
+             WHERE username = ? AND is_active = TRUE
+             LIMIT 1'
+        );
+        $statement->execute([trim($username)]);
+        $user = $statement->fetch();
+        if (!$user || !password_verify($password, $user['password_hash'])) {
+            respond(401, ['error' => 'Invalid username or password.']);
+        }
+
+        $sessionUser = [
+            'user_id' => (int) $user['user_id'],
+            'full_name' => $user['full_name'],
+            'role_name' => $user['role_name'],
+        ];
+        session_regenerate_id(true);
+        $_SESSION['user'] = $sessionUser;
+        respond(200, ['user' => $sessionUser]);
+    }
+
+    if ($method === 'POST' && $path === '/logout') {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $cookie = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires' => time() - 42000,
+                'path' => $cookie['path'],
+                'domain' => $cookie['domain'],
+                'secure' => $cookie['secure'],
+                'httponly' => $cookie['httponly'],
+                'samesite' => 'Lax',
+            ]);
+        }
+        session_destroy();
+        respond(200, ['status' => 'signed_out']);
+    }
+
+    if ($method === 'GET' && $path === '/me') {
+        if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+            respond(401, ['error' => 'Authentication required.']);
+        }
+        respond(200, ['user' => $_SESSION['user']]);
+    }
+
+    $currentUser = $_SESSION['user'] ?? null;
+    if (!is_array($currentUser) || !isset($currentUser['user_id'], $currentUser['role_name'])) {
+        respond(401, ['error' => 'Authentication required.']);
+    }
+
     // Health check: confirms that the PHP server and database both work.
     if ($method === 'GET' && $path === '/health') {
         $pdo->query('SELECT 1');
@@ -143,6 +214,9 @@ try {
         respond(200, [
             'name' => 'FreshTrack backend',
             'endpoints' => [
+                'POST /login',
+                'POST /logout',
+                'GET /me',
                 'GET /health',
                 'GET /products',
                 'GET /users',
@@ -174,6 +248,7 @@ try {
     }
 
     if ($method === 'GET' && $path === '/users') {
+        requireRole($currentUser, ['warehouse_manager', 'inventory_clerk', 'compliance_auditor']);
         $statement = $pdo->query(
             'SELECT user_id, full_name, role_name
              FROM Users
@@ -238,6 +313,7 @@ try {
 
     // Monthly sales and waste report, backed by the existing summary table.
     if ($method === 'GET' && $path === '/summary') {
+        requireRole($currentUser, ['warehouse_manager', 'inventory_clerk', 'compliance_auditor']);
         $sql = 'SELECT * FROM summary_monthly_spoilage_and_demand';
         $parameters = [];
         $conditions = [];
@@ -272,6 +348,7 @@ try {
 
     // Transaction history includes product, batch, and operator details.
     if ($method === 'GET' && $path === '/transactions') {
+        requireRole($currentUser, ['warehouse_manager', 'inventory_clerk', 'compliance_auditor']);
         $statement = $pdo->query(
             'SELECT t.transaction_id, t.batch_id, t.processed_by, t.sale_reference,
                     t.quantity_deducted, t.unit_price, t.deduction_type, t.is_voided,
@@ -290,6 +367,7 @@ try {
 
     // Disposal history includes the product and person who logged each action.
     if ($method === 'GET' && $path === '/disposals') {
+        requireRole($currentUser, ['warehouse_manager', 'inventory_clerk', 'compliance_auditor']);
         $statement = $pdo->query(
             'SELECT d.log_id, d.batch_id, d.logged_by_user_id, d.quantity_removed,
                     d.action_taken, d.recipient_name, d.reason_notes, d.logged_at,
@@ -308,6 +386,7 @@ try {
     // Record a disposal or donation without double-subtracting when the database
     // already has the stock-reduction trigger.
     if ($method === 'POST' && $path === '/disposals') {
+        requireRole($currentUser, ['warehouse_manager', 'inventory_clerk']);
         $body = jsonBody();
         $batchId = requiredPositiveInteger($body, 'batch_id');
         $quantity = requiredPositiveInteger($body, 'quantity');
@@ -339,8 +418,7 @@ try {
         }
         $reason = trim($reasonValue);
 
-        $loggedByUserId = requiredPositiveInteger($body, 'logged_by_user_id');
-        requireActiveUser($pdo, $loggedByUserId);
+        $loggedByUserId = (int) $currentUser['user_id'];
         $triggerStatement = $pdo->prepare(
             'SELECT COUNT(*)
              FROM information_schema.TRIGGERS
@@ -429,6 +507,7 @@ try {
 
     // Rebuild the monthly report table from the live transaction data.
     if ($method === 'POST' && $path === '/summary/refresh') {
+        requireRole($currentUser, ['warehouse_manager']);
         $pdo->exec('CALL sp_refresh_monthly_summary()');
         respond(200, ['status' => 'refreshed']);
     }
@@ -436,11 +515,11 @@ try {
     // Deduct FEFO stock by calling the existing database procedure.
     // This is the recommended way to add POS, transfer, or adjustment outflows.
     if ($method === 'POST' && $path === '/deductions') {
+        requireRole($currentUser, ['warehouse_manager', 'pos_service']);
         $body = jsonBody();
         $productId = requiredPositiveInteger($body, 'product_id');
         $quantity = requiredPositiveInteger($body, 'quantity');
-        $processedBy = requiredPositiveInteger($body, 'processed_by');
-        requireActiveUser($pdo, $processedBy);
+        $processedBy = (int) $currentUser['user_id'];
         $deductionType = trim((string) ($body['deduction_type'] ?? 'Point of Sale'));
 
         $allowedTypes = ['Point of Sale', 'Internal Transfer', 'Adjustment'];
@@ -478,6 +557,7 @@ try {
 
     // Run the existing daily batch-status and markdown rules now.
     if ($method === 'POST' && $path === '/batch-statuses/evaluate') {
+        requireRole($currentUser, ['warehouse_manager', 'inventory_clerk']);
         $pdo->exec('CALL sp_evaluate_batch_statuses()');
         respond(200, ['status' => 'evaluated']);
     }
@@ -485,6 +565,7 @@ try {
     // Void one deduction transaction and return its stock to the batch.
     // The original row is retained for audit history, with is_voided set to TRUE.
     if ($method === 'POST' && preg_match('#^/transactions/([1-9][0-9]*)/void$#', $path, $matches)) {
+        requireRole($currentUser, ['warehouse_manager']);
         $transactionId = (int) $matches[1];
 
         $pdo->beginTransaction();
