@@ -832,12 +832,13 @@ function openDisposalDialog(batchId) {
 function updateRecipientField() {
   const action = $('#disposal-action');
   const expired = isExpiredBatch(state.disposalBatch || {});
-  const donateOption = action.querySelector('option[value="Donated"]');
-  donateOption.disabled = expired;
-  $('#expired-donation-note').hidden = !expired;
-  if (expired && action.value === 'Donated') {
+  ['Donated', 'Liquidated'].forEach((value) => {
+    action.querySelector(`option[value="${value}"]`).disabled = expired;
+  });
+  $('#expired-action-note').hidden = !expired;
+  if (expired && ['Donated', 'Liquidated'].includes(action.value)) {
     action.value = 'Discarded';
-    showDisposalError('Expired batches cannot be donated.');
+    showDisposalError('Expired batches cannot be donated or liquidated.');
   }
   const required = action.value !== 'Discarded';
   $('#recipient-field').hidden = !required;
@@ -861,7 +862,9 @@ async function submitDisposal(event) {
   error.hidden = true;
 
   if (!batch) return showDisposalError('Choose an inventory batch before recording this action.');
-  if (action === 'Donated' && isExpiredBatch(batch)) return showDisposalError('Expired batches cannot be donated.');
+  if (['Donated', 'Liquidated'].includes(action) && isExpiredBatch(batch)) {
+    return showDisposalError('Expired batches cannot be donated or liquidated.');
+  }
   if (!Number.isInteger(quantity) || quantity < 1) return showDisposalError('Enter a quantity of at least 1.');
   if (quantity > Number(batch.remaining_quantity)) return showDisposalError(`Only ${formatNumber(batch.remaining_quantity)} units remain in this batch.`);
   if (action !== 'Discarded' && !recipient) return showDisposalError('Enter the recipient name for this donation or liquidation.');

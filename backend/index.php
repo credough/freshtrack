@@ -446,9 +446,9 @@ try {
             $pdo->rollBack();
             respond(404, ['error' => 'That inventory batch could not be found.']);
         }
-        if ($action === 'Donated' && (int) $batch['is_expired'] === 1) {
+        if (in_array($action, ['Donated', 'Liquidated'], true) && (int) $batch['is_expired'] === 1) {
             $pdo->rollBack();
-            respond(400, ['error' => 'Expired batches cannot be donated.']);
+            respond(400, ['error' => 'Expired batches cannot be donated or liquidated.']);
         }
         $onHand = (int) $batch['remaining_quantity'];
         if ($onHand <= 0) {
