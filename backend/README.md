@@ -34,13 +34,20 @@ Set `APP_DEBUG=1` only in development. It adds PDO error text to JSON responses.
 
 - `GET /health` - Check the API and database connection.
 - `GET /products` - List products.
+- `GET /categories` - List product categories for filters.
 - `GET /batches?product_id=1&status=Active` - List batches and optional filters.
 - `GET /expiry-risk` - Read the expiry dashboard view.
 - `GET /summary?year=2026&month=12` - Read the monthly report table.
+- `GET /transactions` - Read sales, deductions, and void history.
+- `GET /disposals` - Read disposal and donation history.
+- `POST /disposals` - Record a disposal, donation, or liquidation and update stock safely.
 - `POST /summary/refresh` - Rebuild the monthly report table.
 - `POST /batch-statuses/evaluate` - Run expiry, depletion, markdown, and alert evaluation.
 - `POST /deductions` - Deduct stock using the existing FEFO procedure.
 - `POST /transactions/{id}/void` - Void a transaction and return its quantity.
+
+There is no login system yet. Disposal and donation records are attributed to
+seeded user ID `3` (`clerk_maria`) for the demo.
 
 Example deduction:
 
