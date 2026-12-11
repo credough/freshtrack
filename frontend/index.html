@@ -35,6 +35,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M18.5 5.5 20 4"/></svg>
           <span>Expiry risk</span>
         </button>
+        <button class="nav-link" type="button" data-view="transactions">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span>Transactions</span>
+        </button>
         <button class="nav-link" type="button" data-view="reports">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h17"/><rect x="7" y="11" width="3" height="5" rx="1"/><rect x="13" y="7" width="3" height="9" rx="1"/><rect x="19" y="4" width="2" height="12" rx="1"/></svg>
           <span>Reports</span>
@@ -110,8 +114,8 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Product</th><th>Batch</th><th>Expires in</th><th>Risk</th></tr></thead>
-                <tbody id="overview-risk-rows"><tr><td colspan="4" class="empty-cell">Loading expiry data…</td></tr></tbody>
+                <thead><tr><th>Product</th><th>Batch</th><th>Expires in</th><th>Risk</th><th>Action</th></tr></thead>
+                <tbody id="overview-risk-rows"><tr><td colspan="5" class="empty-cell">Loading expiry data…</td></tr></tbody>
               </table>
             </div>
           </section>
@@ -134,27 +138,29 @@
 
       <section class="view-panel" id="view-inventory" aria-labelledby="page-title" hidden>
         <section class="panel">
-          <div class="panel-heading inventory-toolbar">
-            <div><h2>Inventory batches</h2><p id="inventory-count">Current stock across all batches.</p></div>
-            <div class="filters">
-              <label class="search-field">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-                <span class="sr-only">Search inventory</span>
-                <input type="search" id="inventory-search" placeholder="Search products or batches">
-              </label>
-              <label class="sr-only" for="status-filter">Filter by batch status</label>
-              <select id="status-filter" class="select-control">
-                <option value="">All statuses</option>
-                <option>Active</option><option>Marked Down</option><option>Near Expiry</option><option>Expired</option><option>Depleted</option>
-              </select>
-            </div>
+          <div class="panel-heading"><div><h2>Inventory batches</h2><p id="inventory-count">Current stock across all batches.</p></div></div>
+          <div class="table-tools" data-table-tools="inventory">
+            <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search inventory</span><input type="search" data-search placeholder="Search products or batches"></label>
+            <label class="sr-only" for="inventory-status-filter">Filter by batch status</label>
+            <select id="inventory-status-filter" class="select-control" data-filter="status"><option value="">All statuses</option><option>Active</option><option>Marked Down</option><option>Near Expiry</option><option>Expired</option><option>Depleted</option></select>
+            <label class="sr-only" for="inventory-category-filter">Filter by category</label>
+            <select id="inventory-category-filter" class="select-control" data-filter="category"><option value="">All categories</option></select>
+            <button type="button" class="button button-secondary clear-filters" data-clear>Clear filters</button>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Product</th><th>Batch</th><th>Status</th><th>On hand</th><th>Expires</th><th>Risk</th></tr></thead>
-              <tbody id="inventory-rows"><tr><td colspan="6" class="empty-cell">Loading inventory…</td></tr></tbody>
+              <thead><tr>
+                <th data-sort-key="product_name"><button class="sort-button" type="button">Product</button></th>
+                <th data-sort-key="batch_number"><button class="sort-button" type="button">Batch</button></th>
+                <th data-sort-key="batch_status"><button class="sort-button" type="button">Status</button></th>
+                <th data-sort-key="remaining_quantity"><button class="sort-button" type="button">On hand</button></th>
+                <th data-sort-key="expiration_date"><button class="sort-button" type="button">Expires</button></th>
+                <th data-sort-key="risk_tier"><button class="sort-button" type="button">Risk</button></th><th>Action</th>
+              </tr></thead>
+              <tbody id="inventory-rows"><tr><td colspan="7" class="empty-cell">Loading inventory…</td></tr></tbody>
             </table>
           </div>
+          <div class="table-pagination" data-pagination="inventory"></div>
         </section>
       </section>
 
@@ -162,16 +168,101 @@
         <section class="panel">
           <div class="panel-heading">
             <div><h2>Expiry risk</h2><p>Risk estimates use recent stock movement and each batch’s expiry date.</p></div>
-            <button class="button button-secondary" type="button" id="evaluate-button-secondary">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="6"/><path d="m10 12 1.5 1.5L14.5 10"/></svg>
-              <span>Evaluate statuses</span>
-            </button>
+            <div class="topbar-actions">
+              <button class="button button-secondary" type="button" id="evaluate-button-secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="6"/><path d="m10 12 1.5 1.5L14.5 10"/></svg><span>Evaluate statuses</span></button>
+            </div>
+          </div>
+          <div class="table-tools" data-table-tools="expiry">
+            <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search expiry risk</span><input type="search" data-search placeholder="Search products or batches"></label>
+            <label class="sr-only" for="expiry-risk-filter">Filter by risk level</label>
+            <select id="expiry-risk-filter" class="select-control" data-filter="risk"><option value="">All risk levels</option><option>Expired</option><option>Critical</option><option>At Risk</option><option>Use Soon</option><option>Fresh</option></select>
+            <label class="sr-only" for="expiry-category-filter">Filter by category</label>
+            <select id="expiry-category-filter" class="select-control" data-filter="category"><option value="">All categories</option></select>
+            <button type="button" class="button button-secondary clear-filters" data-clear>Clear filters</button>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Product</th><th>Batch</th><th>On hand</th><th>Expires in</th><th>Projected waste</th><th>Risk level</th></tr></thead>
-              <tbody id="expiry-rows"><tr><td colspan="6" class="empty-cell">Loading expiry data…</td></tr></tbody>
+              <thead><tr>
+                <th data-sort-key="product_name"><button class="sort-button" type="button">Product</button></th>
+                <th data-sort-key="batch_number"><button class="sort-button" type="button">Batch</button></th>
+                <th data-sort-key="remaining_quantity"><button class="sort-button" type="button">On hand</button></th>
+                <th data-sort-key="days_to_expiry"><button class="sort-button" type="button">Expires in</button></th>
+                <th data-sort-key="projected_waste_units"><button class="sort-button" type="button">Projected waste</button></th>
+                <th data-sort-key="risk_tier"><button class="sort-button" type="button">Risk level</button></th><th>Action</th>
+              </tr></thead>
+              <tbody id="expiry-rows"><tr><td colspan="7" class="empty-cell">Loading expiry data…</td></tr></tbody>
             </table>
+          </div>
+          <div class="table-pagination" data-pagination="expiry"></div>
+        </section>
+      </section>
+
+      <section class="view-panel" id="view-transactions" aria-labelledby="page-title" hidden>
+        <section class="panel">
+          <div class="panel-heading transaction-heading">
+            <div><h2>Transaction history</h2><p>Review stock deductions, disposals, and donations.</p></div>
+            <div class="transaction-tabs" role="tablist" aria-label="Transaction type">
+              <button type="button" role="tab" id="sales-tab" class="transaction-tab is-active" aria-selected="true" aria-controls="transactions-sales-pane" data-transaction-tab="sales">Sales and deductions</button>
+              <button type="button" role="tab" id="disposals-tab" class="transaction-tab" aria-selected="false" aria-controls="transactions-disposals-pane" data-transaction-tab="disposals">Disposals and donations</button>
+            </div>
+          </div>
+          <div class="transaction-pane is-active" id="transactions-sales-pane" role="tabpanel" aria-labelledby="sales-tab" tabindex="0">
+            <div class="table-toolbar-line">
+              <p class="table-result-count" id="sales-count">Loading transactions…</p>
+              <label class="toggle-control"><input type="checkbox" id="group-by-sale"><span>Group by sale</span></label>
+            </div>
+            <div class="table-tools" data-table-tools="sales">
+              <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search sales and deductions</span><input type="search" data-search placeholder="Search product, batch, or sale reference"></label>
+              <label class="sr-only" for="sales-type-filter">Filter by deduction type</label>
+              <select id="sales-type-filter" class="select-control" data-filter="type"><option value="">All types</option><option>Point of Sale</option><option>Internal Transfer</option><option>Adjustment</option></select>
+              <label class="date-filter">From <input type="date" data-filter="date-from" aria-label="From date"></label>
+              <label class="date-filter">To <input type="date" data-filter="date-to" aria-label="To date"></label>
+              <button type="button" class="button button-secondary clear-filters" data-clear>Clear filters</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th data-sort-key="transaction_timestamp"><button class="sort-button" type="button">Date / time</button></th>
+                  <th data-sort-key="sale_reference"><button class="sort-button" type="button">Sale reference</button></th>
+                  <th data-sort-key="product_name"><button class="sort-button" type="button">Product</button></th>
+                  <th data-sort-key="batch_number"><button class="sort-button" type="button">Batch</button></th>
+                  <th data-sort-key="deduction_type"><button class="sort-button" type="button">Type</button></th>
+                  <th data-sort-key="quantity_deducted"><button class="sort-button" type="button">Quantity</button></th>
+                  <th data-sort-key="unit_price"><button class="sort-button" type="button">Unit price</button></th>
+                  <th data-sort-key="line_total"><button class="sort-button" type="button">Line total</button></th>
+                  <th data-sort-key="processed_by_name"><button class="sort-button" type="button">Processed by</button></th>
+                  <th data-sort-key="is_voided"><button class="sort-button" type="button">Status</button></th>
+                </tr></thead>
+                <tbody id="sales-rows"><tr><td colspan="10" class="empty-cell">Loading transactions…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-pagination" data-pagination="sales"></div>
+          </div>
+          <div class="transaction-pane" id="transactions-disposals-pane" role="tabpanel" aria-labelledby="disposals-tab" tabindex="0" hidden>
+            <div class="table-tools" data-table-tools="disposals">
+              <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search disposals and donations</span><input type="search" data-search placeholder="Search product, batch, or recipient"></label>
+              <label class="sr-only" for="disposals-action-filter">Filter by action</label>
+              <select id="disposals-action-filter" class="select-control" data-filter="action"><option value="">All actions</option><option>Discarded</option><option>Donated</option><option>Liquidated</option></select>
+              <label class="date-filter">From <input type="date" data-filter="date-from" aria-label="From date"></label>
+              <label class="date-filter">To <input type="date" data-filter="date-to" aria-label="To date"></label>
+              <button type="button" class="button button-secondary clear-filters" data-clear>Clear filters</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th data-sort-key="logged_at"><button class="sort-button" type="button">Date / time</button></th>
+                  <th data-sort-key="product_name"><button class="sort-button" type="button">Product</button></th>
+                  <th data-sort-key="batch_number"><button class="sort-button" type="button">Batch</button></th>
+                  <th data-sort-key="action_taken"><button class="sort-button" type="button">Action</button></th>
+                  <th data-sort-key="quantity_removed"><button class="sort-button" type="button">Quantity</button></th>
+                  <th data-sort-key="recipient_name"><button class="sort-button" type="button">Recipient</button></th>
+                  <th data-sort-key="reason_notes"><button class="sort-button" type="button">Reason notes</button></th>
+                  <th data-sort-key="logged_by_name"><button class="sort-button" type="button">Logged by</button></th>
+                </tr></thead>
+                <tbody id="disposals-rows"><tr><td colspan="8" class="empty-cell">Loading disposals…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-pagination" data-pagination="disposals"></div>
           </div>
         </section>
       </section>
@@ -185,18 +276,59 @@
               <span>Refresh report</span>
             </button>
           </div>
+          <div class="table-tools" data-table-tools="reports">
+            <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search reports</span><input type="search" data-search placeholder="Search products or SKU"></label>
+            <label class="sr-only" for="reports-month-filter">Filter by report month</label>
+            <select id="reports-month-filter" class="select-control" data-filter="month"><option value="">All months</option></select>
+            <label class="sr-only" for="reports-category-filter">Filter by category</label>
+            <select id="reports-category-filter" class="select-control" data-filter="category"><option value="">All categories</option></select>
+            <button type="button" class="button button-secondary clear-filters" data-clear>Clear filters</button>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Period</th><th>Product</th><th>Units sold</th><th>Sales</th><th>Discarded</th><th>Donated</th><th>Liquidated</th></tr></thead>
+              <thead><tr>
+                <th data-sort-key="period"><button class="sort-button" type="button">Period</button></th>
+                <th data-sort-key="product_name"><button class="sort-button" type="button">Product</button></th>
+                <th data-sort-key="total_sales_qty"><button class="sort-button" type="button">Units sold</button></th>
+                <th data-sort-key="total_sales_revenue"><button class="sort-button" type="button">Sales</button></th>
+                <th data-sort-key="discarded_qty"><button class="sort-button" type="button">Discarded</button></th>
+                <th data-sort-key="donated_qty"><button class="sort-button" type="button">Donated</button></th>
+                <th data-sort-key="liquidated_qty"><button class="sort-button" type="button">Liquidated</button></th>
+              </tr></thead>
               <tbody id="report-rows"><tr><td colspan="7" class="empty-cell">Loading report…</td></tr></tbody>
             </table>
           </div>
+          <div class="table-pagination" data-pagination="reports"></div>
         </section>
       </section>
 
       <footer class="page-footer"><span>FreshTrack Inventory</span><span id="last-updated">Not updated yet</span></footer>
     </main>
   </div>
+
+  <dialog class="modal" id="disposal-dialog" aria-labelledby="disposal-title">
+    <form id="disposal-form" novalidate>
+      <div class="modal-heading">
+        <div><p class="eyebrow">INVENTORY ACTION</p><h2 id="disposal-title">Dispose / Donate</h2></div>
+        <button class="icon-button" type="button" id="close-disposal" aria-label="Close dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </div>
+      <div class="batch-summary" id="disposal-batch-summary"></div>
+      <label class="form-field">Action
+        <select name="action_taken" id="disposal-action" required><option value="Discarded">Discard</option><option value="Donated">Donate</option><option value="Liquidated">Liquidate</option></select>
+      </label>
+      <label class="form-field">Quantity
+        <span class="quantity-control"><input name="quantity" id="disposal-quantity" type="number" min="1" step="1" required><button type="button" class="text-button" id="remove-all">Remove all</button></span>
+      </label>
+      <label class="form-field" id="recipient-field" hidden>Recipient name
+        <input name="recipient_name" id="disposal-recipient" type="text" maxlength="150" placeholder="For example, a food bank or reseller">
+      </label>
+      <label class="form-field">Reason notes <span class="optional-label">Optional</span>
+        <textarea name="reason_notes" id="disposal-reason" rows="3" placeholder="Add any useful details"></textarea>
+      </label>
+      <p class="form-error" id="disposal-error" role="alert" hidden></p>
+      <div class="modal-actions"><button class="button button-secondary" type="button" id="cancel-disposal">Cancel</button><button class="button button-primary" type="submit" id="submit-disposal">Record action</button></div>
+    </form>
+  </dialog>
 
   <dialog class="modal" id="deduction-dialog" aria-labelledby="deduction-title">
     <form id="deduction-form">
