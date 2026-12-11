@@ -35,7 +35,10 @@ the sidebar shows when the API is reachable.
 - **Overview** - Stock totals, low-stock count, and highest expiry risks.
 - **Inventory** - Search and filter inventory batches.
 - **Expiry risk** - View projected stock risk and waste estimates.
+- **Transactions** - Review sales, deductions, disposals, and donations.
 - **Reports** - View and refresh monthly sales and waste figures.
 
 The theme control switches between light and dark mode and remembers the choice.
-The stock deduction form calls the database's FEFO procedure.
+The stock deduction form calls the database's FEFO procedure. Disposal actions
+are recorded in the database, and tables support search, filters, sorting, and
+pagination.
