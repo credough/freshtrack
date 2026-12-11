@@ -71,6 +71,15 @@ function requiredPositiveInteger(array $data, string $name): int
     return $value;
 }
 
+function requireActiveUser(PDO $pdo, int $userId): void
+{
+    $statement = $pdo->prepare('SELECT user_id FROM Users WHERE user_id = ? AND is_active = TRUE');
+    $statement->execute([$userId]);
+    if (!$statement->fetch()) {
+        respond(400, ['error' => 'Select an active user for this action.']);
+    }
+}
+
 /**
  * Require a non-empty text field, while also trimming accidental spaces.
  */
@@ -136,6 +145,7 @@ try {
             'endpoints' => [
                 'GET /health',
                 'GET /products',
+                'GET /users',
                 'GET /categories',
                 'GET /batches',
                 'GET /expiry-risk',
@@ -159,6 +169,16 @@ try {
              FROM Products p
              JOIN Categories c ON c.category_id = p.category_id
              ORDER BY p.product_id'
+        );
+        respond(200, ['data' => $statement->fetchAll()]);
+    }
+
+    if ($method === 'GET' && $path === '/users') {
+        $statement = $pdo->query(
+            'SELECT user_id, full_name, role_name
+             FROM Users
+             WHERE is_active = TRUE
+             ORDER BY full_name, user_id'
         );
         respond(200, ['data' => $statement->fetchAll()]);
     }
@@ -319,8 +339,8 @@ try {
         }
         $reason = trim($reasonValue);
 
-        // This demo has no login/session system yet; log actions as seeded clerk Maria.
-        $loggedByUserId = 3;
+        $loggedByUserId = requiredPositiveInteger($body, 'logged_by_user_id');
+        requireActiveUser($pdo, $loggedByUserId);
         $triggerStatement = $pdo->prepare(
             'SELECT COUNT(*)
              FROM information_schema.TRIGGERS
@@ -420,6 +440,7 @@ try {
         $productId = requiredPositiveInteger($body, 'product_id');
         $quantity = requiredPositiveInteger($body, 'quantity');
         $processedBy = requiredPositiveInteger($body, 'processed_by');
+        requireActiveUser($pdo, $processedBy);
         $deductionType = trim((string) ($body['deduction_type'] ?? 'Point of Sale'));
 
         $allowedTypes = ['Point of Sale', 'Internal Transfer', 'Adjustment'];
