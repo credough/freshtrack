@@ -299,7 +299,7 @@
       <section class="view-panel" id="view-reports" aria-labelledby="page-title" hidden>
         <section class="panel">
           <div class="panel-heading">
-            <div><h2>Monthly sales and waste</h2><p>Sales and non-retail stock outcomes recorded by month.</p></div>
+            <div><h2>Monthly sales and waste</h2><p>Cost values use batch unit cost; liquidation proceeds aren't recorded.</p></div>
             <button class="button button-secondary" type="button" id="summary-refresh">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.9 9A7.5 7.5 0 0 1 18 6l2 6"/><path d="M4 17v-5h5"/><path d="M19.1 15A7.5 7.5 0 0 1 6 18l-2-6"/></svg>
               <span>Refresh report</span>
@@ -321,10 +321,13 @@
                 <th data-sort-key="total_sales_qty"><button class="sort-button" type="button">Units sold</button></th>
                 <th data-sort-key="total_sales_revenue"><button class="sort-button" type="button">Sales</button></th>
                 <th data-sort-key="discarded_qty"><button class="sort-button" type="button">Discarded</button></th>
+                <th data-sort-key="discarded_value_at_cost"><button class="sort-button" type="button">Discarded value at cost</button></th>
                 <th data-sort-key="donated_qty"><button class="sort-button" type="button">Donated</button></th>
+                <th data-sort-key="donated_value_at_cost"><button class="sort-button" type="button">Donated value at cost</button></th>
                 <th data-sort-key="liquidated_qty"><button class="sort-button" type="button">Liquidated</button></th>
               </tr></thead>
-              <tbody id="report-rows"><tr><td colspan="7" class="empty-cell">Loading report…</td></tr></tbody>
+              <tbody id="report-rows"><tr><td colspan="9" class="empty-cell">Loading report…</td></tr></tbody>
+              <tfoot id="report-totals"></tfoot>
             </table>
           </div>
           <div class="table-pagination" data-pagination="reports"></div>

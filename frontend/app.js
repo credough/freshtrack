@@ -306,6 +306,7 @@ function sortableValue(row, key, tableName) {
   if (key === 'is_voided') return Number(row.is_voided);
   if (['remaining_quantity', 'days_to_expiry', 'projected_waste_units', 'projected_waste_value',
     'total_sales_qty', 'total_sales_revenue', 'discarded_qty', 'donated_qty', 'liquidated_qty',
+    'discarded_value_at_cost', 'donated_value_at_cost',
     'quantity_deducted', 'unit_price', 'quantity_removed'].includes(key)) {
     return row[key] === null || row[key] === '' ? -1 : Number(row[key]);
   }
@@ -407,14 +408,41 @@ function renderReports() {
   const all = filteredRows('reports');
   const rows = displayRows('reports', all);
   const page = rows.slice((state.tables.reports.page - 1) * pageSize, state.tables.reports.page * pageSize);
+  const totals = all.reduce((sum, report) => ({
+    salesQuantity: sum.salesQuantity + Number(report.total_sales_qty || 0),
+    salesRevenue: sum.salesRevenue + Number(report.total_sales_revenue || 0),
+    discardedQuantity: sum.discardedQuantity + Number(report.discarded_qty || 0),
+    discardedValue: sum.discardedValue + Number(report.discarded_value_at_cost || 0),
+    donatedQuantity: sum.donatedQuantity + Number(report.donated_qty || 0),
+    donatedValue: sum.donatedValue + Number(report.donated_value_at_cost || 0),
+    liquidatedQuantity: sum.liquidatedQuantity + Number(report.liquidated_qty || 0),
+  }), {
+    salesQuantity: 0,
+    salesRevenue: 0,
+    discardedQuantity: 0,
+    discardedValue: 0,
+    donatedQuantity: 0,
+    donatedValue: 0,
+    liquidatedQuantity: 0,
+  });
   $('#report-rows').innerHTML = !state.loaded.reports
-    ? '<tr><td colspan="7" class="empty-cell">Reports could not be loaded. Check the API connection and refresh.</td></tr>'
+    ? '<tr><td colspan="9" class="empty-cell">Reports could not be loaded. Check the API connection and refresh.</td></tr>'
     : page.length ? page.map((report) => `<tr>
         <td>${escapeHtml(report.report_year)}-${String(report.report_month).padStart(2, '0')}</td>
         <td>${productLabel(report)}</td><td>${formatNumber(report.total_sales_qty)}</td>
         <td>${formatMoney(report.total_sales_revenue)}</td><td>${formatNumber(report.discarded_qty)}</td>
-        <td>${formatNumber(report.donated_qty)}</td><td>${formatNumber(report.liquidated_qty)}</td>
-      </tr>`).join('') : '<tr><td colspan="7" class="empty-cell">No matching records.</td></tr>';
+        <td>${formatMoney(report.discarded_value_at_cost)}</td>
+        <td>${formatNumber(report.donated_qty)}</td>
+        <td>${formatMoney(report.donated_value_at_cost)}</td>
+        <td>${formatNumber(report.liquidated_qty)}</td>
+      </tr>`).join('') : '<tr><td colspan="9" class="empty-cell">No matching records.</td></tr>';
+  $('#report-totals').innerHTML = state.loaded.reports && all.length ? `<tr>
+    <th scope="row" colspan="2">Filtered totals</th>
+    <td>${formatNumber(totals.salesQuantity)}</td><td>${formatMoney(totals.salesRevenue)}</td>
+    <td>${formatNumber(totals.discardedQuantity)}</td><td>${formatMoney(totals.discardedValue)}</td>
+    <td>${formatNumber(totals.donatedQuantity)}</td><td>${formatMoney(totals.donatedValue)}</td>
+    <td>${formatNumber(totals.liquidatedQuantity)}</td>
+  </tr>` : '';
   renderPagination('reports', all.length, all.length === 1 ? 'report' : 'reports');
   updateSortHeaders('reports');
 }
