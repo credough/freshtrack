@@ -1,98 +1,132 @@
- <div align="center">
+<div align="center">
   <img src="docs/freshtrack-logo.png" alt="FreshTrack Logo" width="180" />
 
   # FreshTrack
 
-  **High-Throughput Inventory, Stock Rotation, and Expiry Alert Database Engine**
+  **Perishable Inventory, Stock Rotation, and Expiry Risk Dashboard**
 
   ![MySQL](https://img.shields.io/badge/MySQL-8.0%2B-4479A1?logo=mysql&logoColor=white)
-  ![PHP](https://img.shields.io/badge/PHP-PDO-777BB4?logo=php&logoColor=white)
+  ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)
   ![Status](https://img.shields.io/badge/Status-In%20Development-orange)
   ![Course](https://img.shields.io/badge/Course-Database%20Administration-blue)
 </div>
 
 ## Overview
 
-FreshTrack is a MySQL-based inventory database engine designed to manage perishable goods through batch-level tracking, FEFO stock rotation, automated expiry alerts, and inventory analytics.
+FreshTrack helps teams manage perishable inventory with batch-level stock
+tracking, First-Expired, First-Out (FEFO) deductions, expiry risk estimates,
+and waste and demand reporting. It includes a browser-based dashboard, a PHP
+JSON API, and a MySQL database.
 
-## Key Features
+## Features
 
-- Batch-level inventory tracking
-- First-Expired, First-Out (FEFO)
-- Automated expiry alerts
-- Stock rotation and allocation
-- Expiry risk scoring
-- Demand and waste analytics
-- High-concurrency transaction handling
-- Point-in-time recovery using binary logs
+- Track inventory by product and batch, including quantity and expiry date.
+- Deduct stock using FEFO allocation.
+- Review expiry risk, projected waste, and low-stock products.
+- Record disposals, donations, and liquidations.
+- Review transactions and monthly sales and waste reports.
+- Use role-based access for warehouse managers, inventory clerks, POS users,
+  and compliance auditors.
+- Evaluate expiry, depletion, markdown, and alert rules.
 
 ## Tech Stack
 
 | Area | Technology |
 | --- | --- |
-| Database | MySQL 8.0+, InnoDB |
-| Backend/Web | PHP with PDO |
-| Frontend | HTML, CSS, JavaScript |
-| Scheduling | MySQL Event Scheduler |
-| Core Concepts | Row-level locking, window functions, summary table, RBAC with MySQL roles, binary logs, mysqldump |
+| Database | MySQL 8.0.16+, InnoDB |
+| Backend | PHP 8.1+, PDO MySQL JSON API |
+| Frontend | HTML, CSS, and JavaScript |
+| Database features | Stored procedures, views, event scheduler, row-level locking |
 
-## Getting Started
+## Requirements
 
-1. Install MySQL 8.0 or later.
-2. Clone this repository and open a terminal at the repository root.
-3. Connect with the MySQL client and run `SELECT VERSION();` to verify the server version.
-4. Run the rebuild script: `mysql -u root -p < scripts/rebuild.sql`.
+- MySQL 8.0.16 or later
+- PHP 8.1 or later with the PDO MySQL extension enabled
+- MySQL command-line client
 
-For the PHP/PDO JSON backend, see [backend/README.md](backend/README.md).
+## Run Locally (Windows PowerShell)
 
-For the inventory dashboard, see [frontend/README.md](frontend/README.md).
+1. From the repository root, rebuild the database:
 
-For detailed setup instructions, see the [setup guide](docs/README.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow.
+   ```powershell
+   cmd /c "mysql -u root -p < scripts\rebuild.sql"
+   ```
 
-## Demo Login
+   **Warning:** The rebuild script drops and recreates the `freshtrack`
+   database, so do not run it if you need to keep existing data.
 
-Run `php backend\set_demo_passwords.php` once to set all active accounts to `freshtrack123`.
-- `warehouse_manager`: all screens and actions.
-- `inventory_clerk`: all screens; dispose and evaluate statuses, but cannot deduct stock.
-- `pos_service`: Overview, Inventory, and Expiry risk; can deduct stock only.
-- `compliance_auditor`: read-only access to all screens.
-Sign in with any active username; API permissions are enforced server-side.
+2. In a PowerShell window, configure the database connection. Replace the
+   example password with your MySQL password:
+
+   ```powershell
+   $env:DB_HOST = "127.0.0.1"
+   $env:DB_PORT = "3306"
+   $env:DB_NAME = "freshtrack"
+   $env:DB_USER = "root"
+   $env:DB_PASSWORD = "your-password"
+   ```
+
+3. Optional, for demo use only, set all active accounts to the demo password:
+
+   ```powershell
+   php backend\set_demo_passwords.php
+   ```
+
+   This sets every active account's password to `freshtrack123`. Do not use
+   this password outside a local demo.
+
+4. Start the API in that same PowerShell window:
+
+   ```powershell
+   php -S 127.0.0.1:8000 -t backend backend\index.php
+   ```
+
+5. In a second PowerShell window, from the repository root, start the frontend:
+
+   ```powershell
+   php -S 127.0.0.1:8001 -t .
+   ```
+
+6. Open <http://127.0.0.1:8001/frontend/> and sign in with an active database
+   username. If you ran the demo password script, use `freshtrack123`.
+
+The database rebuild enables MySQL's Event Scheduler and requires an account
+with permission to change that setting. For API environment options and
+endpoints, see [backend/README.md](backend/README.md). For dashboard details,
+see [frontend/README.md](frontend/README.md). See the [database setup
+guide](docs/README.md) for additional setup and troubleshooting notes.
+
+## Demo Roles
+
+| Role | Access |
+| --- | --- |
+| `warehouse_manager` | All screens and actions |
+| `inventory_clerk` | All screens; can dispose stock and evaluate batch status |
+| `pos_service` | Overview, inventory, and expiry risk; can deduct stock |
+| `compliance_auditor` | Read-only access to all screens |
 
 ## Project Structure
 
 ```text
 .
-├── .github/
-│   └── pull_request_template.md
 ├── backend/
-│   ├── BACKEND_GUIDE.md
+│   ├── includes/          # HTTP and database helpers
+│   ├── routes/            # JSON API route handlers
+│   ├── index.php          # API entry point
 │   ├── README.md
-│   ├── index.php
 │   └── set_demo_passwords.php
-├── docs/
-│   ├── README.md
-│   ├── freshtrack-logo.png
-│   ├── concurrency_report.md
-│   └── performance_report.md
+├── docs/                  # Setup, concurrency, and performance documentation
 ├── frontend/
-│   ├── README.md
-│   ├── app.js
+│   ├── css/
+│   ├── js/
 │   ├── index.html
-│   └── styles.css
-├── scripts/
-│   ├── pitr_backup.sh
-│   ├── rebuild.sql
-│   └── test_concurrency.py
-├── sql/
-│   ├── 00_setup.sql
-│   ├── 01_schema.sql
-│   ├── 02_seed.sql
-│   ├── 03_procedures.sql
-│   ├── 04_views.sql
-│   ├── 05_rbac.sql
-│   └── 06_maintenance.sql
+│   └── README.md
+├── scripts/               # Database rebuild, backup, and concurrency scripts
+├── sql/                   # Ordered schema, seed, procedure, view, and RBAC SQL
+├── CONTRIBUTING.md
 ├── CONTEXT.md
-└── CONTRIBUTING.md
+├── README.md
+└── SCHEMA_GUIDE.md
 ```
 
 *Developed as a Database Administration course project.*
