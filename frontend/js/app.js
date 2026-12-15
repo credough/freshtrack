@@ -105,44 +105,51 @@ function populateFilterOptions() {
 
 async function loadData({ keepNotice = false } = {}) {
   if (!keepNotice) clearNotice();
-  $('#refresh-button').disabled = true;
+  const refreshButton = $('#refresh-button');
+  const refreshLabel = $('span', refreshButton);
+  refreshButton.disabled = true;
+  refreshLabel.textContent = 'Refreshing…';
 
-  const endpoints = [
-    ['health', '/health'],
-    ['products', '/products'],
-    ['categories', '/categories'],
-    ['batches', '/batches'],
-    ['risks', '/expiry-risk'],
-  ];
-  if (state.currentUser.role_name !== 'pos_service') {
-    endpoints.push(
-      ['reports', '/summary'],
-      ['transactions', '/transactions'],
-      ['disposals', '/disposals'],
-    );
-  }
-  const results = await Promise.allSettled(endpoints.map(([, path]) => apiRequest(path)));
-  const errors = [];
-  results.forEach((result, index) => {
-    const [key] = endpoints[index];
-    if (result.status !== 'fulfilled') {
-      if (key !== 'health') errors.push(result.reason.message);
-      return;
+  try {
+    const endpoints = [
+      ['health', '/health'],
+      ['products', '/products'],
+      ['categories', '/categories'],
+      ['batches', '/batches'],
+      ['risks', '/expiry-risk'],
+    ];
+    if (state.currentUser.role_name !== 'pos_service') {
+      endpoints.push(
+        ['reports', '/summary'],
+        ['transactions', '/transactions'],
+        ['disposals', '/disposals'],
+      );
     }
-    if (key === 'health') return;
-    state[key] = result.value.data || [];
-    state.loaded[key] = true;
-  });
+    const results = await Promise.allSettled(endpoints.map(([, path]) => apiRequest(path)));
+    const errors = [];
+    results.forEach((result, index) => {
+      const [key] = endpoints[index];
+      if (result.status !== 'fulfilled') {
+        if (key !== 'health') errors.push(result.reason.message);
+        return;
+      }
+      if (key === 'health') return;
+      state[key] = result.value.data || [];
+      state.loaded[key] = true;
+    });
 
-  setConnection(results[0].status === 'fulfilled');
-  populateFilterOptions();
-  renderAll();
-  $('#last-updated').textContent = `Updated ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date())}`;
-  $('#refresh-button').disabled = false;
+    setConnection(results[0].status === 'fulfilled');
+    populateFilterOptions();
+    renderAll();
+    $('#last-updated').textContent = `Updated ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date())}`;
 
-  if (errors.length) showNotice(`Some information could not be loaded: ${errors[0]}`, 'error');
-  else if (!keepNotice) clearNotice();
-  return errors.length === 0;
+    if (errors.length) showNotice(`Some information could not be loaded: ${errors[0]}`, 'error');
+    else if (!keepNotice) clearNotice();
+    return errors.length === 0;
+  } finally {
+    refreshButton.disabled = false;
+    refreshLabel.textContent = 'Refresh';
+  }
 }
 
 function renderTableByName(name) {
