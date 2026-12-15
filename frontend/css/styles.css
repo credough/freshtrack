@@ -278,6 +278,10 @@ td:first-child { color: var(--text); font-weight: 600; }
 .modal-intro { margin: 9px 0 18px; color: var(--text-secondary); font-size: 12px; }
 .form-field { display: grid; gap: 6px; margin-bottom: 13px; color: var(--text-secondary); font-size: 11px; font-weight: 700; }
 .form-field input, .form-field select { width: 100%; min-height: 39px; padding: 0 11px; border: 1px solid var(--border); border-radius: 8px; outline: 0; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 400; }
+.password-input { position: relative; }
+.password-input input { padding-right: 66px; }
+.password-toggle { position: absolute; top: 50%; right: 7px; transform: translateY(-50%); padding: 6px; border: 0; background: transparent; color: var(--green); cursor: pointer; font-size: 11px; font-weight: 700; }
+.password-toggle:hover { text-decoration: underline; }
 .form-field textarea { width: 100%; min-height: 75px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; outline: 0; resize: vertical; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 400; }
 .form-field input:focus, .form-field select:focus, .search-field:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 15%, transparent); }
 .form-field textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 15%, transparent); }
