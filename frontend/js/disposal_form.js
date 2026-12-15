@@ -88,6 +88,18 @@ export async function submitDisposal(event, loadData) {
   if (quantity > Number(batch.remaining_quantity)) return showDisposalError(`Only ${formatNumber(batch.remaining_quantity)} units remain in this batch.`);
   if (action !== 'Discarded' && !recipient) return showDisposalError('Enter the recipient name for this donation or liquidation.');
 
+  const productName = String(batch.product_name || 'Unknown product').replace(/[\r\n]/g, ' ');
+  const batchNumber = String(batch.batch_number || 'Unknown batch').replace(/[\r\n]/g, ' ');
+  const unit = String(batch.unit_of_measure || 'units').replace(/[\r\n]/g, ' ');
+  const confirmed = window.confirm([
+    'Confirm this inventory action?',
+    `Action: ${action}`,
+    `Product: ${productName}`,
+    `Batch: ${batchNumber}`,
+    `Quantity: ${formatNumber(quantity)} ${unit}`,
+  ].join('\n'));
+  if (!confirmed) return;
+
   button.disabled = true;
   try {
     const result = await apiRequest('/disposals', {
