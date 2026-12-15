@@ -36,7 +36,7 @@ the sidebar shows when the API is reachable.
 - **Inventory** - Search and filter inventory batches.
 - **Expiry risk** - View projected stock risk and waste estimates.
 - **Transactions** - Review sales, deductions, disposals, and donations.
-- **Reports** - View and refresh monthly sales and waste figures.
+- **Reports** - View, refresh, filter, and export monthly sales and waste figures as CSV.
 
 The theme control switches between light and dark mode and remembers the choice.
 The app uses a PHP session for sign-in and enforces each role's permissions in

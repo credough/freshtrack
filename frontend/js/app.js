@@ -19,7 +19,7 @@ import {
 } from './table_utils.js';
 import { renderMetrics, renderOverviewRisk } from './dashboard_cards.js';
 import { renderInventory, renderExpiry, evaluateStatuses } from './batch_risk_table.js';
-import { renderReports, refreshSummary } from './monthly_analytics.js';
+import { renderReports, refreshSummary, exportReportsCsv } from './monthly_analytics.js';
 import { groupSales, renderSales, renderDisposals, setTransactionTab } from './transactions_table.js';
 import { populateProductOptions, openDeductionDialog, submitDeduction } from './pos_simulation.js';
 import { openDisposalDialog, updateRecipientField, submitDisposal } from './disposal_form.js';
@@ -316,6 +316,7 @@ $('#login-theme-toggle').addEventListener('click', () => setTheme(document.docum
 $('#evaluate-button').addEventListener('click', (event) => evaluateStatuses(event.currentTarget, loadData));
 $('#evaluate-button-secondary').addEventListener('click', (event) => evaluateStatuses(event.currentTarget, loadData));
 $('#summary-refresh').addEventListener('click', (event) => refreshSummary(event.currentTarget, loadData));
+$('#reports-export').addEventListener('click', exportReportsCsv);
 $('#open-deduction').addEventListener('click', openDeductionDialog);
 $('#close-deduction').addEventListener('click', () => $('#deduction-dialog').close());
 $('#cancel-deduction').addEventListener('click', () => $('#deduction-dialog').close());

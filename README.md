@@ -24,7 +24,8 @@ JSON API, and a MySQL database.
 - Deduct stock using FEFO allocation.
 - Review expiry risk, projected waste, and low-stock products.
 - Record disposals, donations, and liquidations.
-- Review transactions and monthly sales and waste reports.
+- Review transactions and monthly sales and waste reports, and export filtered
+  report rows to CSV.
 - Use role-based access for warehouse managers, inventory clerks, POS users,
   and compliance auditors.
 - Evaluate expiry, depletion, markdown, and alert rules.
