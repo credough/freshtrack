@@ -16,11 +16,8 @@ import {
   updateSortHeaders,
 } from './table_utils.js';
 
-export function renderReports() {
-  const all = filteredRows('reports');
-  const rows = displayRows('reports', all);
-  const page = rows.slice((state.tables.reports.page - 1) * pageSize, state.tables.reports.page * pageSize);
-  const totals = all.reduce((sum, report) => ({
+function reportTotals(reports) {
+  return reports.reduce((sum, report) => ({
     salesQuantity: sum.salesQuantity + Number(report.total_sales_qty || 0),
     salesRevenue: sum.salesRevenue + Number(report.total_sales_revenue || 0),
     discardedQuantity: sum.discardedQuantity + Number(report.discarded_qty || 0),
@@ -37,6 +34,14 @@ export function renderReports() {
     donatedValue: 0,
     liquidatedQuantity: 0,
   });
+}
+
+export function renderReports() {
+  const all = filteredRows('reports');
+  const rows = displayRows('reports', all);
+  const page = rows.slice((state.tables.reports.page - 1) * pageSize, state.tables.reports.page * pageSize);
+  $('#reports-export').disabled = !state.loaded.reports || rows.length === 0;
+  const totals = reportTotals(all);
   $('#report-rows').innerHTML = !state.loaded.reports
     ? '<tr><td colspan="9" class="empty-cell">Reports could not be loaded. Check the API connection and refresh.</td></tr>'
     : page.length ? page.map((report) => `<tr>
@@ -57,6 +62,59 @@ export function renderReports() {
   </tr>` : '';
   renderPagination('reports', all.length, all.length === 1 ? 'report' : 'reports');
   updateSortHeaders('reports');
+}
+
+export function exportReportsCsv() {
+  const rows = displayRows('reports', filteredRows('reports'));
+  if (!state.loaded.reports || rows.length === 0) return;
+
+  const csvCell = (value) => {
+    const text = String(value ?? '');
+    const safeText = typeof value === 'string' && /^[\t\r ]*[=+\-@]/.test(text)
+      ? `'${text}`
+      : text;
+    return `"${safeText.replace(/"/g, '""')}"`;
+  };
+  const records = [
+    ['Period', 'Product', 'SKU', 'Units sold', 'Sales revenue (PHP)', 'Discarded units',
+      'Discarded value at cost (PHP)', 'Donated units', 'Donated value at cost (PHP)', 'Liquidated units'],
+    ...rows.map((report) => [
+      `${report.report_year}-${String(report.report_month).padStart(2, '0')}`,
+      report.product_name,
+      report.sku,
+      Number(report.total_sales_qty || 0),
+      Number(report.total_sales_revenue || 0),
+      Number(report.discarded_qty || 0),
+      Number(report.discarded_value_at_cost || 0),
+      Number(report.donated_qty || 0),
+      Number(report.donated_value_at_cost || 0),
+      Number(report.liquidated_qty || 0),
+    ]),
+  ];
+  const totals = reportTotals(rows);
+  records.push([
+    'Filtered totals',
+    '',
+    '',
+    totals.salesQuantity,
+    totals.salesRevenue,
+    totals.discardedQuantity,
+    totals.discardedValue,
+    totals.donatedQuantity,
+    totals.donatedValue,
+    totals.liquidatedQuantity,
+  ]);
+  const csv = `\uFEFF${records.map((record) => record.map(csvCell).join(',')).join('\r\n')}`;
+  const blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  const now = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  link.href = blobUrl;
+  link.download = `freshtrack-monthly-report-${date}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 0);
 }
 
 export async function refreshSummary(button, loadData) {

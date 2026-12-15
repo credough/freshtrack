@@ -307,10 +307,13 @@
         <section class="panel">
           <div class="panel-heading">
             <div><h2>Monthly sales and waste</h2><p>Cost values use batch unit cost; liquidation proceeds aren't recorded.</p></div>
-            <button class="button button-secondary" type="button" id="summary-refresh">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.9 9A7.5 7.5 0 0 1 18 6l2 6"/><path d="M4 17v-5h5"/><path d="M19.1 15A7.5 7.5 0 0 1 6 18l-2-6"/></svg>
-              <span>Refresh report</span>
-            </button>
+            <div class="topbar-actions">
+              <button class="button button-secondary" type="button" id="reports-export" disabled>Download CSV</button>
+              <button class="button button-secondary" type="button" id="summary-refresh">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.9 9A7.5 7.5 0 0 1 18 6l2 6"/><path d="M4 17v-5h5"/><path d="M19.1 15A7.5 7.5 0 0 1 6 18l-2-6"/></svg>
+                <span>Refresh report</span>
+              </button>
+            </div>
           </div>
           <div class="table-tools" data-table-tools="reports">
             <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search reports</span><input type="search" data-search placeholder="Search products or SKU"></label>
