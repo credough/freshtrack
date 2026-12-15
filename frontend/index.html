@@ -124,16 +124,16 @@
             <strong class="metric-value" id="metric-units">—</strong>
             <span class="metric-note">Usable stock across batches</span>
           </article>
-          <article class="metric-card">
-            <div class="metric-top"><span class="metric-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.3 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></span><span class="metric-label">Needs attention</span></div>
+          <button class="metric-card metric-card-action" type="button" data-go="expiry" data-dashboard-filter="risk" data-filter-value="attention">
+            <span class="metric-top"><span class="metric-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.3 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></span><span class="metric-label">Needs attention</span></span>
             <strong class="metric-value" id="metric-risk">—</strong>
             <span class="metric-note">Critical or at-risk batches</span>
-          </article>
-          <article class="metric-card">
-            <div class="metric-top"><span class="metric-icon rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span class="metric-label">Low stock</span></div>
+          </button>
+          <button class="metric-card metric-card-action" type="button" data-go="inventory" data-dashboard-filter="stock" data-filter-value="low">
+            <span class="metric-top"><span class="metric-icon rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span class="metric-label">Low stock</span></span>
             <strong class="metric-value" id="metric-low-stock">—</strong>
             <span class="metric-note">Products below minimum level</span>
-          </article>
+          </button>
         </div>
 
         <div class="content-grid overview-grid">
@@ -173,6 +173,8 @@
             <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search inventory</span><input type="search" data-search placeholder="Search products or batches"></label>
             <label class="sr-only" for="inventory-status-filter">Filter by batch status</label>
             <select id="inventory-status-filter" class="select-control" data-filter="status"><option value="">All statuses</option><option>Active</option><option>Marked Down</option><option>Near Expiry</option><option>Expired</option><option>Depleted</option></select>
+            <label class="sr-only" for="inventory-stock-filter">Filter by stock level</label>
+            <select id="inventory-stock-filter" class="select-control" data-filter="stock"><option value="">All stock levels</option><option value="low">Low stock products</option></select>
             <label class="sr-only" for="inventory-category-filter">Filter by category</label>
             <select id="inventory-category-filter" class="select-control" data-filter="category"><option value="">All categories</option></select>
             <button type="button" class="button button-secondary clear-filters" data-clear>Clear filters</button>
@@ -205,7 +207,7 @@
           <div class="table-tools" data-table-tools="expiry">
             <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr-only">Search expiry risk</span><input type="search" data-search placeholder="Search products or batches"></label>
             <label class="sr-only" for="expiry-risk-filter">Filter by risk level</label>
-            <select id="expiry-risk-filter" class="select-control" data-filter="risk"><option value="">All risk levels</option><option>Expired</option><option>Critical</option><option>At Risk</option><option>Use Soon</option><option>Fresh</option></select>
+            <select id="expiry-risk-filter" class="select-control" data-filter="risk"><option value="">All risk levels</option><option value="attention">Critical or at risk</option><option>Expired</option><option>Critical</option><option>At Risk</option><option>Use Soon</option><option>Fresh</option></select>
             <label class="sr-only" for="expiry-category-filter">Filter by category</label>
             <select id="expiry-category-filter" class="select-control" data-filter="category"><option value="">All categories</option></select>
             <button type="button" class="button button-secondary clear-filters" data-clear>Clear filters</button>

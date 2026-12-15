@@ -136,6 +136,23 @@ export function isExpiredBatch(batch) {
     || (/^\d{4}-\d{2}-\d{2}$/.test(expirationDate) && expirationDate < today);
 }
 
+export function lowStockProductIds() {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const availableByProduct = new Map();
+  state.batches.forEach((batch) => {
+    if (Number(batch.remaining_quantity) <= 0
+      || !['Active', 'Marked Down', 'Near Expiry'].includes(batch.batch_status)
+      || !(batch.expiration_date >= today)) return;
+    const productId = Number(batch.product_id);
+    availableByProduct.set(productId, (availableByProduct.get(productId) || 0) + Number(batch.remaining_quantity || 0));
+  });
+  return new Set(state.products.filter((product) =>
+    Number(product.is_active) === 1
+    && (availableByProduct.get(Number(product.product_id)) || 0) < Number(product.min_threshold || 0)
+  ).map((product) => Number(product.product_id)));
+}
+
 export function rowAction(batch) {
   if (!canUse('dispose') || Number(batch.remaining_quantity) <= 0) return '';
   const urgent = batch.batch_status === 'Expired' || ['Critical', 'Expired'].includes(batch.risk_tier);
