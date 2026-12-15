@@ -192,9 +192,7 @@ async function submitLogin(event) {
   } catch (requestError) {
     error.textContent = requestError.status === 401
       ? 'Invalid username or password.'
-      : requestError.message === 'Failed to fetch'
-        ? 'Cannot reach the FreshTrack API. Check that the backend is running.'
-        : requestError.message;
+      : requestError.message;
     error.hidden = false;
   } finally {
     button.disabled = false;
@@ -226,6 +224,28 @@ async function initializeApp() {
   } catch (error) {
     if (error.status === 401) showLoginScreen();
     else showLoginScreen('Cannot reach the FreshTrack API. Check that the backend is running.');
+  }
+}
+
+let connectionOffline = false;
+let checkingConnection = false;
+
+async function checkConnection() {
+  if (checkingConnection) return;
+  checkingConnection = true;
+  try {
+    await apiRequest('/health');
+    if (connectionOffline) {
+      connectionOffline = false;
+      if (state.currentUser) {
+        await loadData({ keepNotice: true });
+        showNotice('API connection restored.', 'success');
+      }
+    }
+  } catch (error) {
+    if (error.code === 'NETWORK_ERROR') connectionOffline = true;
+  } finally {
+    checkingConnection = false;
   }
 }
 
@@ -301,4 +321,9 @@ $('#group-by-sale').addEventListener('change', (event) => {
 });
 $('#theme-toggle').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 $('#sale-reference-field input').required = true;
+window.addEventListener('online', checkConnection);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkConnection();
+});
+setInterval(checkConnection, 10000);
 initializeApp();

@@ -18,15 +18,24 @@ export function setConnection(online) {
 }
 
 export async function apiRequest(path, options = {}) {
-  const response = await fetch(`${apiBase}${path}`, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...options.headers,
-    },
-  });
+  let response;
+  try {
+    response = await fetch(`${apiBase}${path}`, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    setConnection(false);
+    const networkError = new Error('Cannot reach the FreshTrack API. Check that the backend is running.');
+    networkError.code = 'NETWORK_ERROR';
+    throw networkError;
+  }
+  setConnection(true);
   const result = await response.json().catch(() => ({}));
   if (response.status === 401 && path !== '/login' && path !== '/me') {
     unauthorizedHandler('Your session has expired. Sign in again.');
