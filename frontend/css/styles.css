@@ -4,10 +4,26 @@
   --page: #F6F7F3;
   --surface: #FFFFFF;
   --surface-muted: #EFF2EC;
-  --sidebar-bg: #141A17;
-  --sidebar-surface: #1F2823;
-  --sidebar-text: #F2F5F2;
-  --sidebar-muted: #8FA096;
+  --sidebar-bg: #FFFFFF;
+  --sidebar-surface: #EFF4F0;
+  --sidebar-border: #E2E7DF;
+  --sidebar-text: #18201C;
+  --sidebar-muted: #65766B;
+  --sidebar-link: #4E5B54;
+  --sidebar-icon: #78897E;
+  --sidebar-hover-bg: #EFF4F0;
+  --sidebar-hover-text: #18201C;
+  --sidebar-active-bg: #E2EFE6;
+  --sidebar-active-text: #22533D;
+  --sidebar-active-accent: #2D6A4F;
+  --sidebar-divider: #E2E7DF;
+  --sidebar-danger-bg: #F8E0DA;
+  --sidebar-danger-text: #9F392B;
+  --sidebar-danger-icon: #C04A3A;
+  --filter-active-bg: #141A17;
+  --filter-active-text: #FFFFFF;
+  --avatar-bg: #141A17;
+  --avatar-text: #FFFFFF;
 
   /* High-Contrast Typography */
   --text: #18201C;
@@ -44,7 +60,7 @@
 
   --shadow-sm: 0 1px 2px rgba(20, 26, 23, 0.04);
   --shadow: 0 2px 6px rgba(20, 26, 23, 0.04), 0 10px 26px rgba(20, 26, 23, 0.04);
-  --shadow-sidebar: 0 14px 36px rgba(20, 26, 23, 0.16);
+  --shadow-sidebar: 0 14px 36px rgba(20, 26, 23, 0.1);
   --radius-panel: 18px;
   --radius-sidebar: 20px;
   --radius-control: 11px;
@@ -59,8 +75,24 @@
   --surface-muted: #202A24;
   --sidebar-bg: #0B100D;
   --sidebar-surface: #161F1A;
+  --sidebar-border: #202A24;
   --sidebar-text: #EDF2EE;
   --sidebar-muted: #84968B;
+  --sidebar-link: #B9C7BF;
+  --sidebar-icon: #8EA197;
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.07);
+  --sidebar-hover-text: #FFFFFF;
+  --sidebar-active-bg: rgba(255, 255, 255, 0.11);
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-active-accent: #8DD0A8;
+  --sidebar-divider: rgba(255, 255, 255, 0.08);
+  --sidebar-danger-bg: rgba(192, 74, 58, 0.18);
+  --sidebar-danger-text: #FFD5CE;
+  --sidebar-danger-icon: #F59A8D;
+  --filter-active-bg: var(--sage-accent);
+  --filter-active-text: #0E1612;
+  --avatar-bg: var(--sage-accent);
+  --avatar-text: #0E1612;
 
   --text: #EEF3EF;
   --text-secondary: #B2BFB7;
@@ -140,6 +172,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   width: var(--sidebar-width);
   flex-direction: column;
   padding: 24px 16px 18px;
+  border: 1px solid var(--sidebar-border);
   border-radius: var(--radius-sidebar);
   background: var(--sidebar-bg);
   color: var(--sidebar-text);
@@ -156,7 +189,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 
 .sidebar-brand {
   margin: 0 10px 30px;
-  color: #FFFFFF;
+  color: var(--sidebar-text);
 }
 
 .brand-logo {
@@ -201,7 +234,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: #B9C7BF;
+  color: var(--sidebar-link);
   cursor: pointer;
   font-size: 13.5px;
   font-weight: 500;
@@ -213,22 +246,22 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  color: #8EA197;
+  color: var(--sidebar-icon);
   transition: color 0.16s ease;
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #FFFFFF;
+  background: var(--sidebar-hover-bg);
+  color: var(--sidebar-hover-text);
 }
 
 .nav-link:hover svg {
-  color: #FFFFFF;
+  color: var(--sidebar-hover-text);
 }
 
 .nav-link.is-active {
-  background: rgba(255, 255, 255, 0.11);
-  color: #FFFFFF;
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-active-text);
   font-weight: 700;
 }
 
@@ -240,11 +273,11 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   bottom: 9px;
   width: 3px;
   border-radius: 0 4px 4px 0;
-  background: #8DD0A8;
+  background: var(--sidebar-active-accent);
 }
 
 .nav-link.is-active svg {
-  color: #8DD0A8;
+  color: var(--sidebar-active-accent);
 }
 
 .sidebar-bottom {
@@ -252,14 +285,14 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   gap: 6px;
   margin-top: auto;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--sidebar-divider);
 }
 
 .nav-logout:hover {
-  background: rgba(192, 74, 58, 0.18);
-  color: #FFD5CE;
+  background: var(--sidebar-danger-bg);
+  color: var(--sidebar-danger-text);
 }
-.nav-logout:hover svg { color: #F59A8D; }
+.nav-logout:hover svg { color: var(--sidebar-danger-icon); }
 
 .theme-moon, [data-theme="dark"] .theme-sun { display: none; }
 [data-theme="dark"] .theme-moon { display: block; }
@@ -363,15 +396,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 
 .filter-pill.is-active {
-  border-color: var(--sidebar-bg);
-  background: var(--sidebar-bg);
-  color: #FFFFFF;
-}
-
-[data-theme="dark"] .filter-pill.is-active {
-  border-color: var(--sage-accent);
-  background: var(--sage-accent);
-  color: #0E1612;
+  border-color: var(--filter-active-bg);
+  background: var(--filter-active-bg);
+  color: var(--filter-active-text);
 }
 
 .utility-status {
@@ -432,16 +459,11 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   height: 30px;
   place-items: center;
   border-radius: 50%;
-  background: var(--sidebar-bg);
-  color: #FFFFFF;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.03em;
-}
-
-[data-theme="dark"] .user-avatar {
-  background: var(--sage-accent);
-  color: #0E1612;
 }
 
 .user-badge-text {
