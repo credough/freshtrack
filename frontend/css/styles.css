@@ -207,14 +207,6 @@ td:first-child { color: var(--text); font-weight: 600; }
 .product-cell strong, .product-cell span { display: block; }
 .product-cell span { margin-top: 2px; color: var(--text-muted); font-size: 10px; font-weight: 400; }
 .empty-cell { height: 95px; color: var(--text-muted) !important; text-align: center; font-weight: 400 !important; }
-.risk-badge, .status-badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
-.risk-critical, .risk-expired { background: var(--rose-soft); color: var(--rose); }
-.risk-at-risk, .risk-use-soon { background: var(--amber-soft); color: var(--amber); }
-.risk-fresh { background: var(--green-soft); color: var(--green); }
-.status-active { background: var(--green-soft); color: var(--green); }
-.status-marked-down { background: var(--blue-soft); color: var(--blue); }
-.status-near-expiry { background: var(--amber-soft); color: var(--amber); }
-.status-expired, .status-depleted { background: var(--rose-soft); color: var(--rose); }
 
 .panel-side { padding-bottom: 16px; }
 .panel-side .panel-heading { padding-bottom: 11px; }
@@ -255,9 +247,6 @@ td:first-child { color: var(--text); font-weight: 600; }
 .row-action.is-urgent { border-color: #b4232f; background: #b4232f; color: #fff; }
 .row-action.is-urgent:hover { border-color: #921b25; background: #921b25; }
 .muted-row { opacity: .52; }
-.action-discarded { background: var(--rose-soft); color: var(--rose); }
-.action-donated { background: var(--green-soft); color: var(--green); }
-.action-liquidated { background: var(--blue-soft); color: var(--blue); }
 .group-toggle { width: 24px; height: 24px; margin-right: 5px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); cursor: pointer; }
 .group-detail-row td { padding: 0; background: var(--surface-muted); }
 .group-detail-table { width: 100%; }
