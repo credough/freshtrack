@@ -250,7 +250,15 @@ async function checkConnection() {
 }
 
 document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
-document.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.go)));
+document.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => {
+  const view = button.dataset.go;
+  showView(view);
+  if (!button.dataset.dashboardFilter) return;
+  clearTableFilters(view, (name) => {
+    $(`[data-table-tools="${name}"] [data-filter="${button.dataset.dashboardFilter}"]`).value = button.dataset.filterValue;
+    renderTableByName(name);
+  });
+}));
 document.querySelectorAll('[data-table-tools]').forEach((toolbar) => {
   const name = toolbar.dataset.tableTools;
   $('[data-search]', toolbar)?.addEventListener('input', () => renderTable(name));

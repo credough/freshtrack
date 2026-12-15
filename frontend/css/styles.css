@@ -177,6 +177,8 @@ h1 { margin-bottom: 3px; font-size: clamp(24px, 3vw, 29px); line-height: 1.25; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }
 .metric-card, .panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 .metric-card { min-height: 142px; padding: 17px 18px 15px; }
+.metric-card-action { width: 100%; color: var(--text); cursor: pointer; text-align: left; transition: border-color .15s, box-shadow .15s; }
+.metric-card-action:hover { border-color: var(--green); box-shadow: var(--shadow), 0 0 0 1px var(--green); }
 .metric-top { display: flex; align-items: center; gap: 9px; }
 .metric-icon { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; }
 .metric-icon svg { width: 17px; height: 17px; }

@@ -1,4 +1,4 @@
-import { pageSize, state, $, riskOrder, formatNumber } from './state.js';
+import { pageSize, state, $, riskOrder, formatNumber, lowStockProductIds } from './state.js';
 
 export function sourceRows(name) {
   if (name === 'inventory') return state.batches;
@@ -26,11 +26,15 @@ export function matchesSearch(row, search, includeReference = false) {
 
 export function filteredRows(name) {
   const filter = filtersFor(name);
+  const lowStockIds = filter.stock === 'low' ? lowStockProductIds() : null;
   return sourceRows(name).filter((row) => {
     if (!matchesSearch(row, filter.search, name === 'sales' || name === 'disposals')) return false;
     if (filter.category && Number(row.category_id) !== Number(filter.category)) return false;
     if (filter.status && row.batch_status !== filter.status) return false;
-    if (filter.risk && row.risk_tier !== filter.risk) return false;
+    if (filter.risk && (filter.risk === 'attention'
+      ? !['Critical', 'At Risk'].includes(row.risk_tier)
+      : row.risk_tier !== filter.risk)) return false;
+    if (lowStockIds && !lowStockIds.has(Number(row.product_id))) return false;
     if (filter.type && row.deduction_type !== filter.type) return false;
     if (filter.action && row.action_taken !== filter.action) return false;
     if (filter.month && `${row.report_year}-${String(row.report_month).padStart(2, '0')}` !== filter.month) return false;
