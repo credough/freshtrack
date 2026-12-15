@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#16794b">
-  <meta name="description" content="FreshTrack inventory and expiry dashboard">
-  <title>FreshTrack | Inventory</title>
+  <meta name="theme-color" content="#141A17">
+  <meta name="description" content="FreshTrack perishable inventory, FEFO rotation, and expiry analytics dashboard">
+  <title>FreshTrack | Perishable Inventory</title>
   <link rel="icon" type="image/png" href="../docs/freshtrack-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/badges.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -22,7 +23,7 @@
         <span class="brand-name">FreshTrack</span>
       </a>
       <h1 id="login-title">Sign in</h1>
-      <p class="page-subtitle">Use your FreshTrack account to continue.</p>
+      <p class="page-subtitle">Use your FreshTrack account to manage perishable stock and FEFO workflows.</p>
       <form id="login-form" novalidate>
         <label class="form-field">Username
           <input id="login-username" name="username" type="text" autocomplete="username" required>
@@ -43,66 +44,111 @@
 
   <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="#" aria-label="FreshTrack home">
+      <a class="brand sidebar-brand" href="#" aria-label="FreshTrack home" data-go="overview">
         <img src="../docs/freshtrack-logo.png" alt="" class="brand-logo">
         <span class="brand-name">FreshTrack</span>
       </a>
 
-      <p class="nav-caption">WORKSPACE</p>
-      <nav class="main-nav">
-        <button class="nav-link is-active" type="button" data-view="overview" aria-current="page">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>Overview</span>
-        </button>
-        <button class="nav-link" type="button" data-view="inventory">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
-          <span>Inventory</span>
-        </button>
-        <button class="nav-link" type="button" data-view="expiry">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M18.5 5.5 20 4"/></svg>
-          <span>Expiry risk</span>
-        </button>
-        <button class="nav-link" type="button" data-view="transactions">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
-          <span>Transactions</span>
-        </button>
-        <button class="nav-link" type="button" data-view="reports">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h17"/><rect x="7" y="11" width="3" height="5" rx="1"/><rect x="13" y="7" width="3" height="9" rx="1"/><rect x="19" y="4" width="2" height="12" rx="1"/></svg>
-          <span>Reports</span>
-        </button>
-      </nav>
+      <div class="nav-group">
+        <p class="nav-caption">General</p>
+        <nav class="main-nav" aria-label="General views">
+          <button class="nav-link is-active" type="button" data-view="overview" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Overview</span>
+          </button>
+          <button class="nav-link" type="button" data-view="inventory">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+            <span>Inventory</span>
+          </button>
+          <button class="nav-link" type="button" data-view="expiry">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M18.5 5.5 20 4"/></svg>
+            <span>Expiry Risk</span>
+          </button>
+          <button class="nav-link" type="button" data-view="reports">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h17"/><rect x="7" y="11" width="3" height="5" rx="1"/><rect x="13" y="7" width="3" height="9" rx="1"/><rect x="19" y="4" width="2" height="12" rx="1"/></svg>
+            <span>Monthly Reports</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-caption">Operations</p>
+        <nav class="main-nav" aria-label="Operational workflows">
+          <button class="nav-link" type="button" id="nav-pos-deduction" data-view="transactions" data-open-tab="sales">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 10h4m-4 4h2m6-4h2m-2 4h2M8 21h8"/></svg>
+            <span>Stock Deduction (POS)</span>
+          </button>
+          <button class="nav-link" type="button" id="nav-disposal-logs" data-view="transactions" data-open-tab="disposals">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6m4-6v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
+            <span>Disposal Logs</span>
+          </button>
+        </nav>
+      </div>
 
       <div class="sidebar-bottom">
-        <div class="account-card">
-          <div>
-            <strong id="signed-in-name"></strong>
-            <span id="signed-in-role"></span>
-          </div>
-          <button class="button button-secondary" type="button" id="logout-button">Sign out</button>
-        </div>
-        <div class="connection-card">
-          <span class="connection-dot" id="connection-dot"></span>
-          <div>
-            <strong id="connection-label">Checking connection</strong>
-            <span id="connection-detail">FreshTrack API</span>
-          </div>
-        </div>
         <button class="nav-link theme-toggle" type="button" id="theme-toggle" aria-label="Switch to dark mode">
           <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
           <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>
           <span id="theme-label">Dark mode</span>
         </button>
+        <button class="nav-link nav-logout" type="button" id="logout-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span>Log out</span>
+        </button>
       </div>
     </aside>
 
     <main class="main-content">
-      <header class="topbar">
+      <!-- Top Utility Bar -->
+      <header class="utility-bar" aria-label="Search and workspace status">
+        <div class="pill-search-wrap">
+          <span class="pill-search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          </span>
+          <label class="sr-only" for="global-search">Search products, SKU, or batch</label>
+          <input
+            type="search"
+            id="global-search"
+            class="pill-search-input"
+            placeholder="Search products, SKU, or batch..."
+            autocomplete="off"
+          >
+          <div class="quick-filter-group" role="group" aria-label="Quick stock filters">
+            <span class="quick-filter-prefix">In:</span>
+            <button type="button" class="filter-pill is-active" data-overview-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-pill" data-overview-filter="expiring" aria-pressed="false">Expiring Soon</button>
+            <button type="button" class="filter-pill" data-overview-filter="critical" aria-pressed="false">Critical</button>
+            <button type="button" class="filter-pill" data-overview-filter="low-stock" aria-pressed="false">Low Stock</button>
+          </div>
+        </div>
+
+        <div class="utility-status">
+          <div class="status-pill" id="connection-pill" title="FreshTrack API status">
+            <span class="connection-dot" id="connection-dot"></span>
+            <span id="connection-label">Checking API</span>
+            <span class="sr-only" id="connection-detail">FreshTrack API</span>
+          </div>
+          <div class="user-badge" id="user-badge">
+            <span class="user-avatar" id="user-avatar" aria-hidden="true">FT</span>
+            <span class="user-badge-text">
+              <strong id="signed-in-name"></strong>
+              <small id="signed-in-role"></small>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Title / Personalized Greeting Row -->
+      <header class="page-header">
         <div class="page-heading">
-          <p class="eyebrow">INVENTORY OPERATIONS</p>
           <h1 id="page-title">Overview</h1>
-          <p class="page-subtitle" id="page-subtitle">A clear view of your stock and what needs attention.</p>
+          <p class="page-subtitle" id="page-subtitle">Checking today's perishable stock status…</p>
         </div>
         <div class="topbar-actions">
+          <button class="button button-secondary" type="button" id="evaluate-button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="6"/><path d="m10 12 1.5 1.5L14.5 10"/></svg>
+            <span>Evaluate statuses</span>
+          </button>
           <button class="button button-secondary" type="button" id="refresh-button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.9 9A7.5 7.5 0 0 1 18 6l2 6"/><path d="M4 17v-5h5"/><path d="M19.1 15A7.5 7.5 0 0 1 6 18l-2-6"/></svg>
             <span aria-live="polite" aria-atomic="true">Refresh</span>
@@ -116,60 +162,163 @@
 
       <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
 
+      <!-- =====================================================================
+           VIEW 1: OVERVIEW (2-Column Bento Workspace + 2 Chart.js Graphs)
+           ===================================================================== -->
       <section class="view-panel is-visible" id="view-overview" aria-labelledby="page-title">
-        <div class="metric-grid">
-          <article class="metric-card">
-            <div class="metric-top"><span class="metric-icon green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/></svg></span><span class="metric-label">Products</span></div>
-            <strong class="metric-value" id="metric-products">—</strong>
-            <span class="metric-note">Active catalog items</span>
+        <!-- Bento Chart Row: 2 Wide Tinted Cards -->
+        <div class="bento-chart-row">
+          <!-- Card 1: Batch Expiry Health (Muted Amber) -->
+          <article class="bento-card bento-amber">
+            <svg class="bento-accent" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="72" cy="48" r="38" fill="currentColor"/>
+              <circle cx="38" cy="86" r="18" fill="currentColor"/>
+            </svg>
+            <div class="bento-card-head">
+              <div>
+                <h2>Batch Expiry Health</h2>
+                <p>Live distribution across on-hand batches</p>
+              </div>
+              <button class="bento-link" type="button" data-go="expiry">Expiry Risk →</button>
+            </div>
+            <div class="expiry-health-layout">
+              <div class="health-stats-col">
+                <div class="health-stat">
+                  <span class="health-dot dot-sage"></span>
+                  <div>
+                    <strong id="health-safe">—</strong>
+                    <span>Safe</span>
+                  </div>
+                </div>
+                <div class="health-stat">
+                  <span class="health-dot dot-amber"></span>
+                  <div>
+                    <strong id="health-expiring">—</strong>
+                    <span>Expiring Soon</span>
+                  </div>
+                </div>
+                <div class="health-stat">
+                  <span class="health-dot dot-terracotta"></span>
+                  <div>
+                    <strong id="health-critical">—</strong>
+                    <span>Critical</span>
+                  </div>
+                </div>
+              </div>
+              <div class="chart-stage" style="height: 280px;">
+                <canvas id="overview-expiry-chart" aria-label="Batch expiry health doughnut chart" role="img"></canvas>
+                <div class="chart-empty" id="overview-expiry-empty" hidden>No active batches to chart yet.</div>
+              </div>
+            </div>
           </article>
-          <article class="metric-card">
-            <div class="metric-top"><span class="metric-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg></span><span class="metric-label">Units in stock</span></div>
-            <strong class="metric-value" id="metric-units">—</strong>
-            <span class="metric-note">Usable stock across batches</span>
+
+          <!-- Card 2: Top 5 At-Risk / Low-Stock Products (Cool Mist Slate) -->
+          <article class="bento-card bento-slate">
+            <svg class="bento-accent" viewBox="0 0 120 120" aria-hidden="true">
+              <rect x="44" y="18" width="56" height="56" rx="14" transform="rotate(15 72 46)" fill="currentColor"/>
+              <circle cx="34" cy="90" r="16" fill="currentColor"/>
+            </svg>
+            <div class="bento-card-head">
+              <div>
+                <h2>Top 5 At-Risk / Low-Stock Products</h2>
+                <p>FEFO priorities ranked by nearest expiry &amp; stock pressure</p>
+              </div>
+              <button class="bento-link" type="button" data-go="inventory" data-dashboard-filter="stock" data-filter-value="low">Low Stock →</button>
+            </div>
+            <div class="chart-stage" style="height: 280px;">
+              <canvas id="overview-atrisk-chart" aria-label="Top 5 at-risk and low-stock products horizontal bar chart" role="img"></canvas>
+              <div class="chart-empty" id="overview-atrisk-empty" hidden>No at-risk or low-stock products found.</div>
+            </div>
           </article>
-          <button class="metric-card metric-card-action" type="button" data-go="expiry" data-dashboard-filter="risk" data-filter-value="attention">
-            <span class="metric-top"><span class="metric-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.3 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></span><span class="metric-label">Needs attention</span></span>
-            <strong class="metric-value" id="metric-risk">—</strong>
-            <span class="metric-note">Critical or at-risk batches</span>
-          </button>
-          <button class="metric-card metric-card-action" type="button" data-go="inventory" data-dashboard-filter="stock" data-filter-value="low">
-            <span class="metric-top"><span class="metric-icon rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span class="metric-label">Low stock</span></span>
-            <strong class="metric-value" id="metric-low-stock">—</strong>
-            <span class="metric-note">Products below minimum level</span>
-          </button>
         </div>
 
-        <div class="content-grid overview-grid">
-          <section class="panel panel-main">
-            <div class="panel-heading">
-              <div><h2>Expiry watch</h2><p>Batches with the highest expiry risk.</p></div>
-              <button class="text-button" type="button" data-go="expiry">View all <span aria-hidden="true">→</span></button>
+        <!-- Compact KPI Row: 2 Tinted Summary Cards -->
+        <div class="bento-kpi-row">
+          <!-- Card 3: Active Inventory (Soft Sage) -->
+          <article class="bento-card bento-sage bento-kpi-card">
+            <svg class="bento-accent" viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M98 22C64 22 34 48 30 88c38-4 68-30 68-66Z" fill="currentColor"/>
+            </svg>
+            <div class="bento-card-head">
+              <div>
+                <h2>Active Inventory</h2>
+                <p id="metric-units-note">Usable stock across active batches</p>
+              </div>
+              <button class="bento-link" type="button" data-go="inventory">Browse Inventory →</button>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Product</th><th>Batch</th><th>Expires in</th><th>Risk</th><th>Action</th></tr></thead>
-                <tbody id="overview-risk-rows"><tr><td colspan="5" class="empty-cell">Loading expiry data…</td></tr></tbody>
-              </table>
+            <div class="kpi-strip">
+              <div class="kpi-cell">
+                <strong id="metric-products">—</strong>
+                <span>Total Products</span>
+              </div>
+              <div class="kpi-cell">
+                <strong id="metric-active-batches">—</strong>
+                <span>Active Batches</span>
+              </div>
+              <button class="kpi-cell kpi-cell-btn" type="button" data-go="inventory" data-dashboard-filter="stock" data-filter-value="low">
+                <strong id="metric-low-stock">—</strong>
+                <span>Low Stock Items</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Card 4: Immediate FEFO Action (Soft Terracotta) -->
+          <article class="bento-card bento-terracotta bento-kpi-card">
+            <svg class="bento-accent" viewBox="0 0 120 120" aria-hidden="true">
+              <polygon points="72,18 112,92 32,92" fill="currentColor"/>
+            </svg>
+            <div class="bento-card-head">
+              <div>
+                <h2>Immediate FEFO Action</h2>
+                <p>Batches requiring markdown, donation, or disposal</p>
+              </div>
+              <button class="bento-link" type="button" data-go="expiry" data-dashboard-filter="risk" data-filter-value="attention">Open Expiry Risk →</button>
+            </div>
+            <div class="kpi-strip kpi-strip-2">
+              <button class="kpi-cell kpi-cell-btn" type="button" data-go="expiry" data-dashboard-filter="risk" data-filter-value="Critical">
+                <strong id="metric-expiring-3d">—</strong>
+                <span>Expiring in ≤ 3 Days</span>
+              </button>
+              <button class="kpi-cell kpi-cell-btn" type="button" data-go="expiry" data-dashboard-filter="risk" data-filter-value="Expired">
+                <strong id="metric-expired-disposal">—</strong>
+                <span>Expired / Needs Disposal</span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Bottom Split Section: FEFO Priority Queue + Selected Batch Details -->
+        <div class="fefo-split-grid">
+          <section class="fefo-queue-col" aria-labelledby="fefo-queue-heading">
+            <div class="section-row-head">
+              <div>
+                <h2 id="fefo-queue-heading">FEFO Priority Batches</h2>
+                <p id="fefo-queue-subtitle">Top batches expiring soonest — select one to inspect.</p>
+              </div>
+              <button class="text-button" type="button" data-go="expiry">View all →</button>
+            </div>
+            <div class="fefo-queue-list" id="fefo-queue-list" role="listbox" aria-label="FEFO priority batches">
+              <div class="empty-panel">Loading FEFO priority queue…</div>
             </div>
           </section>
-          <section class="panel panel-side">
-            <div class="panel-heading"><div><h2>Quick actions</h2><p>Keep inventory information current.</p></div></div>
-            <button class="action-card" type="button" id="evaluate-button">
-              <span class="action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="6"/><path d="m10 12 1.5 1.5L14.5 10"/></svg></span>
-              <span><strong>Evaluate batch status</strong><small>Check expiry and markdown rules</small></span>
-              <svg class="action-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <button class="action-card" type="button" data-go="inventory">
-              <span class="action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/></svg></span>
-              <span><strong>Browse inventory</strong><small>Search products and batches</small></span>
-              <svg class="action-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <div class="tip-card"><strong>FEFO stock rotation</strong><p>Stock deductions use the batch that expires first, helping reduce waste.</p></div>
+
+          <section class="batch-detail-col" aria-labelledby="batch-detail-heading">
+            <div class="section-row-head">
+              <div>
+                <h2 id="batch-detail-heading">Batch Details</h2>
+                <p>Lot metadata, remaining stock, and quick actions.</p>
+              </div>
+            </div>
+            <article class="batch-detail-card" id="batch-detail-card">
+              <div class="empty-panel">Select a batch from the FEFO priority list to view details.</div>
+            </article>
           </section>
         </div>
       </section>
 
+      <!-- =====================================================================
+           VIEW 2: INVENTORY
+           ===================================================================== -->
       <section class="view-panel" id="view-inventory" aria-labelledby="page-title" hidden>
         <section class="panel">
           <div class="panel-heading"><div><h2>Inventory batches</h2><p id="inventory-count">Current stock across all batches.</p></div></div>
@@ -200,6 +349,9 @@
         </section>
       </section>
 
+      <!-- =====================================================================
+           VIEW 3: EXPIRY RISK
+           ===================================================================== -->
       <section class="view-panel" id="view-expiry" aria-labelledby="page-title" hidden>
         <section class="panel">
           <div class="panel-heading">
@@ -233,10 +385,13 @@
         </section>
       </section>
 
+      <!-- =====================================================================
+           VIEW 4: STOCK DEDUCTION (POS) & DISPOSAL LOGS
+           ===================================================================== -->
       <section class="view-panel" id="view-transactions" aria-labelledby="page-title" hidden>
         <section class="panel">
           <div class="panel-heading transaction-heading">
-            <div><h2>Transaction history</h2><p>Review stock deductions, disposals, and donations.</p></div>
+            <div><h2>Operations &amp; audit logs</h2><p>Review FEFO stock deductions, disposals, donations, and liquidations.</p></div>
             <div class="transaction-tabs" role="tablist" aria-label="Transaction type">
               <button type="button" role="tab" id="sales-tab" class="transaction-tab is-active" aria-selected="true" aria-controls="transactions-sales-pane" data-transaction-tab="sales">Sales and deductions</button>
               <button type="button" role="tab" id="disposals-tab" class="transaction-tab" aria-selected="false" aria-controls="transactions-disposals-pane" data-transaction-tab="disposals">Disposals and donations</button>
@@ -303,13 +458,52 @@
         </section>
       </section>
 
+      <!-- =====================================================================
+           VIEW 5: MONTHLY REPORTS (2 Chart.js Cards + Summary Table)
+           ===================================================================== -->
       <section class="view-panel" id="view-reports" aria-labelledby="page-title" hidden>
+        <div class="reports-chart-row">
+          <!-- Chart 1: Grouped Bar Chart -->
+          <article class="bento-card bento-sage report-chart-card">
+            <div class="bento-card-head">
+              <div>
+                <h2>Monthly Demand vs. Spoilage by Product</h2>
+                <p>Units sold (POS) compared against discarded quantity</p>
+              </div>
+            </div>
+            <div class="chart-stage" style="height: 320px;">
+              <canvas id="reports-demand-spoilage-chart" aria-label="Monthly demand versus spoilage grouped bar chart" role="img"></canvas>
+              <div class="chart-empty" id="reports-demand-empty" hidden>
+                <strong>No monthly summary data available yet.</strong>
+                <span>Click <b>Refresh report</b> below to populate <code>summary_monthly_spoilage_and_demand</code>.</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Chart 2: Smooth Line Chart -->
+          <article class="bento-card bento-slate report-chart-card">
+            <div class="bento-card-head">
+              <div>
+                <h2>Sales Revenue vs. Spoilage Loss Trend</h2>
+                <p>Monthly retail revenue compared against discarded stock value at cost</p>
+              </div>
+            </div>
+            <div class="chart-stage" style="height: 320px;">
+              <canvas id="reports-revenue-trend-chart" aria-label="Sales revenue versus spoilage loss trend line chart" role="img"></canvas>
+              <div class="chart-empty" id="reports-trend-empty" hidden>
+                <strong>No monthly trend data available yet.</strong>
+                <span>Click <b>Refresh report</b> below to populate <code>summary_monthly_spoilage_and_demand</code>.</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
         <section class="panel">
           <div class="panel-heading">
             <div><h2>Monthly sales and waste</h2><p>Cost values use batch unit cost; liquidation proceeds aren't recorded.</p></div>
             <div class="topbar-actions">
               <button class="button button-secondary" type="button" id="reports-export" disabled>Download CSV</button>
-              <button class="button button-secondary" type="button" id="summary-refresh">
+              <button class="button button-primary" type="button" id="summary-refresh">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4.9 9A7.5 7.5 0 0 1 18 6l2 6"/><path d="M4 17v-5h5"/><path d="M19.1 15A7.5 7.5 0 0 1 6 18l-2-6"/></svg>
                 <span>Refresh report</span>
               </button>
@@ -344,10 +538,11 @@
         </section>
       </section>
 
-      <footer class="page-footer"><span>FreshTrack Inventory</span><span id="last-updated">Not updated yet</span></footer>
+      <footer class="page-footer"><span>FreshTrack Perishable Inventory Engine</span><span id="last-updated">Not updated yet</span></footer>
     </main>
   </div>
 
+  <!-- Disposal / Donation Dialog -->
   <dialog class="modal" id="disposal-dialog" aria-labelledby="disposal-title">
     <form id="disposal-form" novalidate>
       <div class="modal-heading">
@@ -373,15 +568,16 @@
     </form>
   </dialog>
 
+  <!-- Stock Deduction (POS / FEFO) Dialog -->
   <dialog class="modal" id="deduction-dialog" aria-labelledby="deduction-title">
     <form id="deduction-form">
       <div class="modal-heading">
-        <div><p class="eyebrow">INVENTORY ACTION</p><h2 id="deduction-title">Deduct stock</h2></div>
+        <div><p class="eyebrow">FEFO STOCK DEDUCTION</p><h2 id="deduction-title">Deduct stock</h2></div>
         <button class="icon-button" type="button" id="close-deduction" aria-label="Close dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
       </div>
-      <p class="modal-intro">Stock is deducted from the usable batch with the earliest expiry date.</p>
+      <p class="modal-intro">Stock is automatically deducted from the usable batch with the earliest expiration date (FEFO).</p>
       <label class="form-field">Product
         <select name="product_id" id="deduction-product" required><option value="">Choose a product</option></select>
       </label>

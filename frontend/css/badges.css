@@ -1,11 +1,63 @@
-.risk-badge, .status-badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
-.risk-critical, .risk-expired { background: var(--rose-soft); color: var(--rose); }
-.risk-at-risk, .risk-use-soon { background: var(--amber-soft); color: var(--amber); }
-.risk-fresh { background: var(--green-soft); color: var(--green); }
-.status-active { background: var(--green-soft); color: var(--green); }
-.status-marked-down { background: var(--blue-soft); color: var(--blue); }
-.status-near-expiry { background: var(--amber-soft); color: var(--amber); }
-.status-expired, .status-depleted { background: var(--rose-soft); color: var(--rose); }
-.action-discarded { background: var(--rose-soft); color: var(--rose); }
-.action-donated { background: var(--green-soft); color: var(--green); }
-.action-liquidated { background: var(--blue-soft); color: var(--blue); }
+.risk-badge,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.risk-critical,
+.risk-expired {
+  background: var(--terracotta-bg);
+  color: var(--terracotta-accent);
+}
+
+.risk-at-risk,
+.risk-use-soon {
+  background: var(--amber-bg);
+  color: var(--amber-accent);
+}
+
+.risk-fresh {
+  background: var(--sage-bg);
+  color: var(--sage-accent);
+}
+
+.status-active {
+  background: var(--sage-bg);
+  color: var(--sage-accent);
+}
+
+.status-marked-down {
+  background: var(--slate-bg);
+  color: var(--slate-accent);
+}
+
+.status-near-expiry {
+  background: var(--amber-bg);
+  color: var(--amber-accent);
+}
+
+.status-expired,
+.status-depleted {
+  background: var(--terracotta-bg);
+  color: var(--terracotta-accent);
+}
+
+.action-discarded {
+  background: var(--terracotta-bg);
+  color: var(--terracotta-accent);
+}
+
+.action-donated {
+  background: var(--sage-bg);
+  color: var(--sage-accent);
+}
+
+.action-liquidated {
+  background: var(--slate-bg);
+  color: var(--slate-accent);
+}

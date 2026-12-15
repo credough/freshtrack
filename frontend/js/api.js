@@ -11,10 +11,15 @@ export function setUnauthorizedHandler(handler) {
 }
 
 export function setConnection(online) {
-  $('#connection-dot').classList.toggle('is-online', online);
-  $('#connection-dot').classList.toggle('is-offline', !online);
-  $('#connection-label').textContent = online ? 'API connected' : 'API unavailable';
-  $('#connection-detail').textContent = apiBase;
+  const dot = $('#connection-dot');
+  const label = $('#connection-label');
+  const detail = $('#connection-detail');
+  if (dot) {
+    dot.classList.toggle('is-online', online);
+    dot.classList.toggle('is-offline', !online);
+  }
+  if (label) label.textContent = online ? 'API Connected' : 'API Unavailable';
+  if (detail) detail.textContent = apiBase;
 }
 
 export async function apiRequest(path, options = {}) {
