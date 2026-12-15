@@ -11,7 +11,11 @@ export const state = {
   disposals: [],
   loaded: { products: false, categories: false, batches: false, risks: false, reports: false, transactions: false, disposals: false },
   disposalBatch: null,
+  activeView: 'overview',
   activeTransactionTab: 'sales',
+  overviewSearch: '',
+  overviewFilter: 'all',
+  selectedBatchId: null,
   groupBySale: false,
   expandedSales: new Set(),
   tables: {
@@ -24,11 +28,11 @@ export const state = {
 };
 
 export const viewCopy = {
-  overview: ['Overview', 'A clear view of your stock and what needs attention.'],
-  inventory: ['Inventory', 'Search batches, check quantities, and review stock status.'],
-  expiry: ['Expiry risk', 'Prioritize batches that may expire before they sell.'],
-  transactions: ['Transactions', 'Review sales, deductions, disposals, and donations.'],
-  reports: ['Reports', 'Review monthly sales and non-retail stock outcomes.'],
+  overview: ['Overview', 'A clear view of today’s perishable stock and FEFO priorities.'],
+  inventory: ['Inventory', 'Search batches, monitor stock levels, and inspect lot status.'],
+  expiry: ['Expiry Risk', 'Prioritize perishable batches that may expire before they sell.'],
+  transactions: ['Stock Deduction & Disposal Logs', 'Review FEFO sales deductions, disposals, donations, and liquidations.'],
+  reports: ['Monthly Reports', 'Analyze monthly retail demand, spoilage losses, and donation outcomes.'],
 };
 
 export const $ = (selector, root = document) => root.querySelector(selector);
@@ -63,9 +67,30 @@ export function formatDateTime(value) {
 export function daysText(value) {
   const days = Number(value);
   if (!Number.isFinite(days)) return '—';
+  if (days === 0) return 'Today';
   const count = Math.abs(days);
   const unit = `${formatNumber(count)} ${count === 1 ? 'day' : 'days'}`;
   return days < 0 ? `${unit} overdue` : unit;
+}
+
+export function greetingPrefix() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function userFirstName(fullName) {
+  const cleaned = String(fullName || '').trim();
+  if (!cleaned) return 'there';
+  return cleaned.split(/\s+/)[0];
+}
+
+export function userInitials(fullName) {
+  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'FT';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function showNotice(message, type = '') {

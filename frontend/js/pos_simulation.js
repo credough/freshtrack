@@ -10,9 +10,12 @@ export function populateProductOptions() {
   if (currentValue) select.value = currentValue;
 }
 
-export function openDeductionDialog() {
+export function openDeductionDialog(preselectedProductId = null) {
   $('#deduction-error').hidden = true;
   $('#deduction-form').reset();
+  if (preselectedProductId) {
+    $('#deduction-product').value = String(Number(preselectedProductId));
+  }
   $('#sale-reference-field').hidden = false;
   $('#sale-reference-field input').required = $('#deduction-type').value === 'Point of Sale';
   if (typeof $('#deduction-dialog').showModal === 'function') $('#deduction-dialog').showModal();

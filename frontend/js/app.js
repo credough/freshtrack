@@ -8,6 +8,7 @@ import {
   canUse,
   canView,
   roleLabel,
+  userInitials,
 } from './state.js';
 import { apiRequest, setConnection, setUnauthorizedHandler } from './api.js';
 import {
@@ -17,9 +18,20 @@ import {
   clearTableFilters,
   renderPaginationPage,
 } from './table_utils.js';
-import { renderMetrics, renderOverviewRisk } from './dashboard_cards.js';
+import {
+  renderMetrics,
+  renderOverviewRisk,
+  renderOverviewGreeting,
+  renderOverviewCharts,
+  selectOverviewBatch,
+} from './dashboard_cards.js';
 import { renderInventory, renderExpiry, evaluateStatuses } from './batch_risk_table.js';
-import { renderReports, refreshSummary, exportReportsCsv } from './monthly_analytics.js';
+import {
+  renderReports,
+  renderReportCharts,
+  refreshSummary,
+  exportReportsCsv,
+} from './monthly_analytics.js';
 import { groupSales, renderSales, renderDisposals, setTransactionTab } from './transactions_table.js';
 import { populateProductOptions, openDeductionDialog, submitDeduction } from './pos_simulation.js';
 import { openDisposalDialog, updateRecipientField, submitDisposal } from './disposal_form.js';
@@ -30,8 +42,9 @@ function applyRoleAccess() {
   $('#evaluate-button').hidden = !canUse('evaluate');
   $('#evaluate-button-secondary').hidden = !canUse('evaluate');
   $('#summary-refresh').hidden = role !== 'warehouse_manager';
-  $('[data-view="transactions"]').hidden = role === 'pos_service';
+  $('#nav-disposal-logs').hidden = role === 'pos_service';
   $('[data-view="reports"]').hidden = role === 'pos_service';
+  $('#nav-pos-deduction').hidden = false;
 }
 
 function showLoginScreen(message = '') {
@@ -54,29 +67,62 @@ function setSignedInUser(user) {
   state.currentUser = user;
   $('#signed-in-name').textContent = user.full_name;
   $('#signed-in-role').textContent = roleLabel(user.role_name);
+  $('#user-avatar').textContent = userInitials(user.full_name);
   applyRoleAccess();
-  if (!canView(document.querySelector('.view-panel.is-visible')?.id.replace('view-', ''))) {
+  if (!canView(state.activeView)) {
     showView('overview');
+  } else if (state.activeView === 'overview') {
+    renderOverviewGreeting();
   }
   $('#login-screen').hidden = true;
   $('#app-shell').hidden = false;
 }
 
-function showView(name) {
+function syncSidebarActive() {
+  document.querySelectorAll('.sidebar [data-view]').forEach((button) => {
+    const view = button.dataset.view;
+    const tab = button.dataset.openTab;
+    const active = view === 'transactions'
+      ? state.activeView === 'transactions' && state.activeTransactionTab === tab
+      : state.activeView === view;
+    button.classList.toggle('is-active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+}
+
+function showView(name, { tab = null } = {}) {
   if (!viewCopy[name] || !canView(name)) return;
+  state.activeView = name;
+
+  if (name === 'transactions' && tab) {
+    setTransactionTab(tab);
+  }
+
   document.querySelectorAll('.view-panel').forEach((panel) => {
     const active = panel.id === `view-${name}`;
     panel.classList.toggle('is-visible', active);
     panel.hidden = !active;
   });
-  document.querySelectorAll('[data-view]').forEach((button) => {
-    const active = button.dataset.view === name;
-    button.classList.toggle('is-active', active);
-    if (active) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
-  });
-  $('#page-title').textContent = viewCopy[name][0];
-  $('#page-subtitle').textContent = viewCopy[name][1];
+
+  syncSidebarActive();
+
+  if (name === 'overview') {
+    renderOverviewGreeting();
+    window.requestAnimationFrame(() => renderOverviewCharts());
+  } else if (name === 'transactions') {
+    const isDisposals = state.activeTransactionTab === 'disposals';
+    $('#page-title').textContent = isDisposals ? 'Disposal Logs' : 'Stock Deduction (POS)';
+    $('#page-subtitle').textContent = isDisposals
+      ? 'Review discarded, donated, and liquidated perishable stock records.'
+      : 'Review FEFO retail sales and inventory deduction history.';
+  } else {
+    $('#page-title').textContent = viewCopy[name][0];
+    $('#page-subtitle').textContent = viewCopy[name][1];
+    if (name === 'reports') {
+      window.requestAnimationFrame(() => renderReportCharts());
+    }
+  }
 }
 
 function renderAll() {
@@ -179,6 +225,39 @@ function setTheme(theme) {
   $('#theme-toggle').setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
   $('#theme-label').textContent = `${dark ? 'Light' : 'Dark'} mode`;
   $('#login-theme-toggle').textContent = `Use ${dark ? 'light' : 'dark'} theme`;
+  if (state.currentUser) {
+    renderOverviewCharts();
+    renderReportCharts();
+  }
+}
+
+function setOverviewQuickFilter(filterValue) {
+  state.overviewFilter = filterValue;
+  document.querySelectorAll('[data-overview-filter]').forEach((pill) => {
+    const active = pill.dataset.overviewFilter === filterValue;
+    pill.classList.toggle('is-active', active);
+    pill.setAttribute('aria-pressed', String(active));
+  });
+  if (state.activeView !== 'overview') {
+    showView('overview');
+  }
+  renderOverviewRisk();
+}
+
+function handleGlobalSearchInput(value) {
+  state.overviewSearch = value;
+  if (state.activeView === 'overview') {
+    renderOverviewRisk();
+    return;
+  }
+  const activeTable = state.activeView === 'transactions'
+    ? (state.activeTransactionTab === 'disposals' ? 'disposals' : 'sales')
+    : state.activeView;
+  const searchInput = $(`[data-table-tools="${activeTable}"] [data-search]`);
+  if (searchInput) {
+    searchInput.value = value;
+    renderTable(activeTable);
+  }
 }
 
 async function submitLogin(event) {
@@ -229,7 +308,7 @@ async function signOut() {
 
 async function initializeApp() {
   setUnauthorizedHandler(showLoginScreen);
-  setTheme(localStorage.getItem('freshtrack-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setTheme(localStorage.getItem('freshtrack-theme') || 'light');
   setTransactionTab('sales');
   setConnection(false);
   try {
@@ -264,16 +343,28 @@ async function checkConnection() {
   }
 }
 
-document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
-document.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => {
-  const view = button.dataset.go;
-  showView(view);
-  if (!button.dataset.dashboardFilter) return;
-  clearTableFilters(view, (name) => {
-    $(`[data-table-tools="${name}"] [data-filter="${button.dataset.dashboardFilter}"]`).value = button.dataset.filterValue;
-    renderTableByName(name);
+// Sidebar navigation (General + Operations)
+document.querySelectorAll('.sidebar [data-view]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const view = button.dataset.view;
+    const openTab = button.dataset.openTab || null;
+    if (view === 'transactions' && openTab === 'sales' && !canView('transactions')) {
+      if (canUse('deduct')) openDeductionDialog();
+      return;
+    }
+    showView(view, { tab: openTab });
   });
-}));
+});
+
+// Top bar global search & quick filter pills
+$('#global-search').addEventListener('input', (event) => {
+  handleGlobalSearchInput(event.currentTarget.value);
+});
+document.querySelectorAll('[data-overview-filter]').forEach((pill) => {
+  pill.addEventListener('click', () => setOverviewQuickFilter(pill.dataset.overviewFilter));
+});
+
+// Table toolbars & column sorting
 document.querySelectorAll('[data-table-tools]').forEach((toolbar) => {
   const name = toolbar.dataset.tableTools;
   $('[data-search]', toolbar)?.addEventListener('input', () => renderTable(name));
@@ -287,16 +378,51 @@ document.querySelectorAll('.view-panel table thead th[data-sort-key]').forEach((
   });
   header.setAttribute('aria-sort', 'none');
 });
+
+// Delegated interactions across static & dynamically rendered cards/tables
 document.addEventListener('click', (event) => {
+  const navJump = event.target.closest('[data-go]');
+  if (navJump) {
+    event.preventDefault();
+    const view = navJump.dataset.go;
+    showView(view);
+    if (navJump.dataset.dashboardFilter) {
+      clearTableFilters(view, (name) => {
+        const control = $(`[data-table-tools="${name}"] [data-filter="${navJump.dataset.dashboardFilter}"]`);
+        if (control) control.value = navJump.dataset.filterValue;
+        renderTableByName(name);
+      });
+    }
+    return;
+  }
+
+  const selectBatchButton = event.target.closest('[data-select-batch]');
+  if (selectBatchButton) {
+    selectOverviewBatch(selectBatchButton.dataset.selectBatch);
+    return;
+  }
+
+  const deductProductButton = event.target.closest('[data-deduct-product]');
+  if (deductProductButton) {
+    openDeductionDialog(deductProductButton.dataset.deductProduct);
+    return;
+  }
+
   const disposeButton = event.target.closest('[data-dispose-batch]');
-  if (disposeButton) openDisposalDialog(disposeButton.dataset.disposeBatch);
+  if (disposeButton) {
+    openDisposalDialog(disposeButton.dataset.disposeBatch);
+    return;
+  }
+
   const pageButton = event.target.closest('[data-pagination] [data-page]');
   if (pageButton && !pageButton.disabled) {
     renderPaginationPage(pageButton, {
       countSales: (filtered) => groupSales(filtered).length,
       onRender: renderTableByName,
     });
+    return;
   }
+
   const groupButton = event.target.closest('[data-sale-group]');
   if (groupButton) {
     const key = groupButton.dataset.saleGroup;
@@ -317,7 +443,7 @@ $('#evaluate-button').addEventListener('click', (event) => evaluateStatuses(even
 $('#evaluate-button-secondary').addEventListener('click', (event) => evaluateStatuses(event.currentTarget, loadData));
 $('#summary-refresh').addEventListener('click', (event) => refreshSummary(event.currentTarget, loadData));
 $('#reports-export').addEventListener('click', exportReportsCsv);
-$('#open-deduction').addEventListener('click', openDeductionDialog);
+$('#open-deduction').addEventListener('click', () => openDeductionDialog());
 $('#close-deduction').addEventListener('click', () => $('#deduction-dialog').close());
 $('#cancel-deduction').addEventListener('click', () => $('#deduction-dialog').close());
 $('#deduction-form').addEventListener('submit', (event) => submitDeduction(event, loadData));
@@ -339,7 +465,14 @@ $('#disposal-recipient').addEventListener('input', () => {
 $('#remove-all').addEventListener('click', () => {
   if (state.disposalBatch) $('#disposal-quantity').value = String(Number(state.disposalBatch.remaining_quantity));
 });
-document.querySelectorAll('[data-transaction-tab]').forEach((button) => button.addEventListener('click', () => setTransactionTab(button.dataset.transactionTab)));
+document.querySelectorAll('[data-transaction-tab]').forEach((button) => {
+  button.addEventListener('click', () => {
+    setTransactionTab(button.dataset.transactionTab);
+    if (state.activeView === 'transactions') {
+      showView('transactions', { tab: button.dataset.transactionTab });
+    }
+  });
+});
 $('#group-by-sale').addEventListener('change', (event) => {
   state.groupBySale = event.currentTarget.checked;
   state.expandedSales.clear();
