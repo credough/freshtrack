@@ -41,6 +41,13 @@ function showLoginScreen(message = '') {
   $('#login-error').textContent = message;
   $('#login-error').hidden = !message;
   $('#login-form').reset();
+  setPasswordVisibility(false);
+}
+
+function setPasswordVisibility(visible) {
+  $('#login-password').type = visible ? 'text' : 'password';
+  $('#toggle-password').textContent = visible ? 'Hide' : 'Show';
+  $('#toggle-password').setAttribute('aria-pressed', String(visible));
 }
 
 function setSignedInUser(user) {
@@ -194,6 +201,7 @@ async function submitLogin(event) {
       body: JSON.stringify({ username, password }),
     });
     $('#login-form').reset();
+    setPasswordVisibility(false);
     setSignedInUser(result.user);
     await loadData();
   } catch (requestError) {
@@ -300,6 +308,9 @@ document.addEventListener('click', (event) => {
 
 $('#refresh-button').addEventListener('click', () => loadData());
 $('#login-form').addEventListener('submit', submitLogin);
+$('#toggle-password').addEventListener('click', () => {
+  setPasswordVisibility($('#login-password').type === 'password');
+});
 $('#logout-button').addEventListener('click', signOut);
 $('#login-theme-toggle').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 $('#evaluate-button').addEventListener('click', (event) => evaluateStatuses(event.currentTarget, loadData));
