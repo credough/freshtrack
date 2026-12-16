@@ -91,12 +91,14 @@ export async function submitDisposal(event, loadData) {
   const productName = String(batch.product_name || 'Unknown product').replace(/[\r\n]/g, ' ');
   const batchNumber = String(batch.batch_number || 'Unknown batch').replace(/[\r\n]/g, ' ');
   const unit = String(batch.unit_of_measure || 'units').replace(/[\r\n]/g, ' ');
+  const remainingQuantity = Number(batch.remaining_quantity) - quantity;
   const confirmed = window.confirm([
     'Confirm this inventory action?',
     `Action: ${action}`,
     `Product: ${productName}`,
     `Batch: ${batchNumber}`,
-    `Quantity: ${formatNumber(quantity)} ${unit}`,
+    `Quantity to remove: ${formatNumber(quantity)} ${unit}`,
+    `Remaining stock: ${formatNumber(remainingQuantity)} ${unit}`,
   ].join('\n'));
   if (!confirmed) return;
 
