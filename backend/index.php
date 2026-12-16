@@ -25,6 +25,10 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 try {
     handleAuthRoutes($pdo, $method, $path);
 
+    if ($method === 'GET' && $path === '/health') {
+        handleDashboardRoutes($pdo, [], $method, $path);
+    }
+
     $currentUser = requireAuthenticatedUser();
 
     handleDashboardRoutes($pdo, $currentUser, $method, $path);

@@ -307,7 +307,9 @@ async function signOut() {
 }
 
 async function initializeApp() {
-  setUnauthorizedHandler(showLoginScreen);
+  setUnauthorizedHandler((message) => {
+    if (state.currentUser) showLoginScreen(message);
+  });
   setTheme(localStorage.getItem('freshtrack-theme') || 'light');
   setTransactionTab('sales');
   setConnection(false);
