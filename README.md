@@ -18,6 +18,21 @@ tracking, First-Expired, First-Out (FEFO) deductions, expiry risk estimates,
 and waste and demand reporting. It includes a browser-based dashboard, a PHP
 JSON API, and a MySQL database.
 
+## Project Demo
+
+![FreshTrack system walkthrough](docs/freshtrack.gif)
+
+## Project Roles and Contributions
+
+| Contributor | Role | Recorded project responsibility |
+|---|---|---|
+| Celindro, Aaron Creed | Project Lead & DevOps Engineer | Project lead/integrator, repository and environment setup, database setup/rebuild |
+| Gasis, Janeah Marie | Database Architect | Database schema and seed data |
+| Tamayo, Francis John | Database Developer & Security Lead | Stored procedures and database role-based access |
+| Conguis, Francis Philip | Data Analyst / Reporting Developer | Expiry-risk database view |
+| Villegas, Kezia | Database Administrator (DBA) | Database maintenance, scheduled events, backup work |
+| Biando, Sofia Ela | QA & Performance Engineer | Concurrency tests and performance/concurrency reports |
+
 ## Features
 
 - Track inventory by product and batch, including quantity and expiry date.
