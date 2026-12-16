@@ -121,7 +121,10 @@ export async function submitDisposal(event, loadData) {
       !dataRefreshed ? 'Some dashboard data could not be refreshed.' : '',
     ].filter(Boolean);
     const warning = refreshWarnings.length ? ` ${refreshWarnings.join(' ')}` : '';
-    showNotice(`${actionLabel} ${formatNumber(result.quantity_removed)} ${Number(result.quantity_removed) === 1 ? 'unit' : 'units'} of ${result.product_name}.${warning}`, warning ? 'error' : 'success');
+    showNotice(
+      `${actionLabel} ${formatNumber(result.quantity_removed)} ${Number(result.quantity_removed) === 1 ? 'unit' : 'units'} of ${result.product_name}. Remaining quantity in batch ${batchNumber}: ${formatNumber(result.remaining_quantity)} ${unit}.${warning}`,
+      warning ? 'error' : 'success'
+    );
   } catch (requestError) {
     showDisposalError(requestError.message);
   } finally {
