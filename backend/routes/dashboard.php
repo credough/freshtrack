@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 function handleDashboardRoutes(PDO $pdo, array $currentUser, string $method, string $path): void
 {
-    // Health check: confirms that the PHP server and database both work.
+    // Health check is called before authentication so the login screen can poll it.
     if ($method === 'GET' && $path === '/health') {
         $pdo->query('SELECT 1');
         respond(200, ['status' => 'ok', 'database' => 'connected']);
